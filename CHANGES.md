@@ -12,12 +12,18 @@ checks run (and what could not be checked), what stays open. Keep it short; the 
 - Data: DWD Climate Data Center, station 01420 Frankfurt/Main (airport), hourly air temperature, CC BY 4.0, converted by
   `scripts/dwd_weather.py` into `pages/district/frankfurtDwd.json` (8760 h each; 2024: mean 12.3 °C, min −9.6 °C;
   2025: 11.8 °C, −8.0 °C; the typical year's coldest hour −3 °C).
-- Case 1 (examples): typical year 135 buildings, NPV +1.01 M€, no funding gap; Frankfurt 2025 123 buildings, boiler
-  5.8 MW (was 3.5), 135 €/MWh, a funding gap of 1.26 M€ that BEW Modul 2 fills (NPV 0 after aid); Frankfurt 2024 122
-  buildings, gap 1.59 M€.
+- Case 1 (examples, 150 sinks): typical year 135 buildings, NPV +1.03 M€, no funding gap; Frankfurt 2025 123 buildings,
+  boiler 5.8 MW (was 3.5), 136 €/MWh, a funding gap of 1.29 M€ that BEW Modul 2 fills (NPV 0 with it, −1.34 M€
+  without BEW); Frankfurt 2024 122 buildings, gap 1.60 M€.
+- The texts that said "the typical year" now say the weather year (the Quick analysis shows the weather's name; its
+  info names the 65 °C hot-water floor). Docs brought up to date: `docs/concepts/heat-network.md` (a section *The
+  weather*, the method after the audit, the defaults table, the example and its sensitivities recomputed),
+  `wiki/recovery/heat-network-planning.md`, the user guide, the CO₂ factors in `heat-distribution.md` and the
+  wiki's heat matching page.
 - Checks: vitest 740 (new weatherYear.test.ts; the calibrated network and tooltip tests pinned to the typical year),
-  typecheck, lint; e2e network (coldest evening now 22 November), german, district, smoke on 7612; the "of 150" check
-  fails on the uncommitted site.json's 149 sinks, as before.
+  typecheck, lint, build, ruff, pytest (886); the whole e2e suite on 7612 from a clean checkout: all pass but
+  shell-help's "Start with the example … a reload keeps it", which fails the same on the commit before (not this
+  change); three assistant/tour tests failed under parallel load only and pass alone.
 
 ## 2026-12-04 · owner · Claude · Site map: the heat network's economics repaired after the formula audit
 

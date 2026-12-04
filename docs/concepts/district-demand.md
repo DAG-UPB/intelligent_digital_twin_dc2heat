@@ -267,7 +267,7 @@ The Site map is a [Leaflet](https://leafletjs.com) map with three base layers (*
 
 ### Bubbles
 
-Following HeatTransPlan, a bubble's **size** is its power and its **colour depth** is its temperature (`pages/district/bubbles.ts`). A sink's power is its demand's peak hour on the typical year, the figure its row in the heat sinks' list shows (`sinkProfile.ts` `bubbleKw`), not its stored `power_kw`; the data center's is its `power_kw`:
+Following HeatTransPlan, a bubble's **size** is its power and its **colour depth** is its temperature (`pages/district/bubbles.ts`). A sink's power is its demand's peak hour on the Site map's weather year (the Heat distribution card's *Weather*: measured Frankfurt 2025 by default), the figure its row in the heat sinks' list shows (`sinkProfile.ts` `bubbleKw`), not its stored `power_kw`; the data center's is its `power_kw`:
 
 $$
 r = 7 + \frac{P - P_{min}}{P_{max} - P_{min}} \cdot (22 - 7)\ \text{px}, \qquad

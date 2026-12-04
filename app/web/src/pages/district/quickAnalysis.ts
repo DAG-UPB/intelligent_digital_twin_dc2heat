@@ -139,7 +139,8 @@ export const yearOutdoor = () => (outdoor?.id === weatherYear().id ? outdoor : (
 
 /** The network's supply over the typical year (°C per hour) for sinks that need `supplyC`/`returnC`: on Heat
  * Matching's heating curve at its defaults (lib/networkTemps.ts defaultCurve: the design supply at −12 °C outside and
- * below, sliding to 15 K less, at least 10 K above the return, at 15 °C and above). The site has no setting for it. */
+ * below, sliding to 15 K less, at least 10 K above the return and 65 °C for hot water, at 15 °C and above). The site has no
+ * setting for it. */
 export const yearSupply = (supplyC: number, returnC: number) => supplySeries(yearOutdoor(), HOURS, supplyC, defaultCurve(supplyC, returnC));
 
 /** The heat pump's ceiling: the largest hour of what the source's heat allows at its COP (stationCapacity; with the

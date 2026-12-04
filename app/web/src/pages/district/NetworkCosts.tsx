@@ -245,14 +245,14 @@ export default function NetworkCosts({
             </div>
           )}
           <div className="site__hint">
-            Pipes: <SourceLink s={PIPE_SOURCE} />; each run the smallest DN that carries its largest hour of the typical year (its buildings&apos; hours summed,
+            Pipes: <SourceLink s={PIPE_SOURCE} />; each run the smallest DN that carries its largest hour of the weather year (its buildings&apos; hours summed,
             at least their design peaks on a day at −12 °C × simultaneity) at {fmt(econ.supplyC)}/{fmt(econ.returnC)} °C, the transmission line the data center&apos;s heat at{" "}
             {fmt(params.sourceDtK)} K.
           </div>
         </section>
 
         <section>
-          <span className="caps">The year (typical, hourly)</span>
+          <span className="caps">The year (hourly)</span>
           <table className="net__table" aria-label="The year">
             <tbody>
               <tr>

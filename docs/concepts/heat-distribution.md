@@ -319,7 +319,7 @@ The tank is charged only with what the *active path* produces beyond the demand.
 
 ## The new form and its KPIs
 
-On a framed data center (`dataset.json` `"frame": true`, the *Box* examples, and the blank one) the heat distribution's structure is a box of its own (`StructureSetup` `frame`: its name and its outputs, here the heat pump's electricity `P_el_hp`), with its built-in drawing inside (`HeatDrawing` `framed`: without the data center's and the district's boxes, its water piped to the box's edges) and both connection points on the margins, each variable in one column beside its pipes (`portSpots`). The district does the same with its one connection point on the left. The *KPI variables* button gives each part three KPIs (`lib/partKpis.ts`): the heat distribution's COP, waste heat used and electricity use, the district's demand covered, energy used and CO₂ saved against gas (factors in `CO2`: gas 0.201 kg CO₂/kWh, boiler 90 %, grid 0.38 kg CO₂/kWh).
+On a framed data center (`dataset.json` `"frame": true`, the *Box* examples, and the blank one) the heat distribution's structure is a box of its own (`StructureSetup` `frame`: its name and its outputs, here the heat pump's electricity `P_el_hp`), with its built-in drawing inside (`HeatDrawing` `framed`: without the data center's and the district's boxes, its water piped to the box's edges) and both connection points on the margins, each variable in one column beside its pipes (`portSpots`). The district does the same with its one connection point on the left. The *KPI variables* button gives each part three KPIs (`lib/partKpis.ts`): the heat distribution's COP, waste heat used and electricity use, the district's demand covered, energy used and CO₂ saved against gas (factors in `CO2`: gas 0.201 kg CO₂/kWh, boiler 95 %, grid 0.344 kg CO₂/kWh).
 
 ## What if: the year, the weather and each part's lever
 
@@ -349,7 +349,7 @@ The seven KPI tiles sum over the whole evaluated period. Below, $\sum$ runs over
 | **SPF** (seasonal performance factor) | $\sum_{\text{HP steps}} p_t \,/\, \sum E_t$: the heat pump's heat (to the network and into the tank) over its electricity, so the period's mean COP weighted by energy. "–" when the heat pump never ran |
 | **Unmet** | $\sum \text{unmet}_t\,\Delta t$ (MWh), with "DC heat used" $= 100 \cdot \sum \text{drawn}_t / \sum \max(0, Q_t)$ (%), the share of the (scaled) source heat that left the data center usefully |
 | **Surplus** | $\sum \text{surplus}_t\,\Delta t$ (MWh): what the active path could have delivered but nobody took (demand met and tank full) |
-| **CO₂ saved** | the heat delivered had a gas boiler made it, minus the heat pump's grid electricity (t): $\text{delivered} \cdot 0.201 / 0.9 - E \cdot 0.38$ with both in MWh (`lib/partKpis.ts` `co2SavedT`, factors `CO2`) |
+| **CO₂ saved** | the heat delivered had a gas boiler made it, minus the heat pump's grid electricity (t): $\text{delivered} \cdot 0.201 / 0.95 - E \cdot 0.344$ with both in MWh (`lib/partKpis.ts` `co2SavedT`, factors `CO2`) |
 
 Note that heat still in the tank at the end of the period counts as produced but not as delivered.
 

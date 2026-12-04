@@ -509,8 +509,8 @@ export default function HeatNetwork({
               </dd>
               <dt>The buildings&apos; demand</dt>
               <dd>
-                Each heat sink&apos;s yearly heat (the District card) shaped by its profile, hour by hour on the typical Frankfurt year (8.760 hours, its outdoor
-                temperature).
+                Each heat sink&apos;s yearly heat (the District card) shaped by its profile, hour by hour on the weather year (8.760 hours, its outdoor temperature:
+                the card&apos;s Weather).
               </dd>
               <dt>The streets</dt>
               <dd>
@@ -641,7 +641,7 @@ export default function HeatNetwork({
                     Hour by hour
                     <InfoMark
                       term="Hour by hour"
-                      text="Pick an hour of the typical year: the map shows it (the water's flow in each pipe, each building's heat, the station's load) and these figures say what the network does then. The coldest hours need the boiler; in summer the data center's heat is mostly left unused."
+                      text="Pick an hour of the weather year: the map shows it (the water's flow in each pipe, each building's heat, the station's load) and these figures say what the network does then. The coldest hours need the boiler; in summer the data center's heat is mostly left unused."
                     />
                   </span>
                   <NetworkTime hours={hours} h={h} now={now} onHour={setHour} />
@@ -671,7 +671,7 @@ export default function HeatNetwork({
                     The year, MWh
                     <InfoMark
                       term="The year"
-                      text="The typical year's heat in MWh, top to bottom: what goes in (the data center's heat, the part used and the part left unused, with what the transmission line loses on the way; the heat pump's electricity; the boiler's heat from gas), what the station makes, and what reaches the buildings or is lost by the pipes. The widths are to one scale."
+                      text="The weather year's heat in MWh, top to bottom: what goes in (the data center's heat, the part used and the part left unused, with what the transmission line loses on the way; the heat pump's electricity; the boiler's heat from gas), what the station makes, and what reaches the buildings or is lost by the pipes. The widths are to one scale."
                     />
                   </span>
                   <YearFlow y={econ.year} />
@@ -688,7 +688,7 @@ export default function HeatNetwork({
                     Winter and summer, MW
                     <InfoMark
                       term="Winter and summer"
-                      text="The coldest and the warmest day of the typical year hour by hour, on one scale, in the same colours as the months. In winter the heat pump runs at its size and the boiler covers the rest; in summer only hot water is needed and most of the data center's heat is left. Click an hour to show it on the map."
+                      text="The coldest and the warmest day of the weather year hour by hour, on one scale, in the same colours as the months. In winter the heat pump runs at its size and the boiler covers the rest; in summer only hot water is needed and most of the data center's heat is left. Click an hour to show it on the map."
                     />
                   </span>
                   <DayPair x={hours} h={h} onHour={setHour} />

@@ -194,7 +194,7 @@ export default function QuickWindow({
     <section className="quick" aria-label="Quick analysis" data-ms={run ? run.ms.toFixed(1) : undefined}>
       <header className="quick__head">
         <span className="caps">Quick analysis</span>
-        <span className="quick__year">one typical year</span>
+        <span className="quick__year">{weather.label}</span>
         <button
           type="button"
           className="btn btn--xs"
@@ -301,7 +301,7 @@ export default function QuickWindow({
               text={
                 hmYear
                   ? `Heat Matching's year as it last ran (${hmDate}): its models, its period, its heat pump and storage, the same numbers as there (${co2Short()}; Operation counts the grid's CO₂ hour by hour, so its tonnes differ). The heat sinks on the map and their edits count under On the map.`
-                  : `Hourly, on the typical Frankfurt weather, with Heat Matching's built-in formulas and defaults (heat exchanger; a heat pump of ${fmt(HP_SHARE * 100)} % of the sinks' peak hour, larger until it gives ${fmt(DC_SHARE * 100)} % of the year's heat, at most what the data center's heat allows at its COP, as the heat network's; a tank of an hour of the smaller of it and the sinks' peak; the network's supply hour by hour on Heat Matching's heating curve at its defaults, the sinks' supply at ${fmt(DESIGN_OUTDOOR)} °C outside and below, 15 K less (at least 10 K above the return) at ${fmt(HEATING_LIMIT)} °C and above; ${co2Short()}, where Operation counts it hour by hour). Unsaved map edits count here; the button saves them first.${from === "twin" ? " Open Heat Matching once and its own year shows here." : ""}`
+                  : `Hourly, on the weather of the Heat distribution card (${weather.label}), with Heat Matching's built-in formulas and defaults (heat exchanger; a heat pump of ${fmt(HP_SHARE * 100)} % of the sinks' peak hour, larger until it gives ${fmt(DC_SHARE * 100)} % of the year's heat, at most what the data center's heat allows at its COP; a tank of an hour of the smaller of it and the sinks' peak; the network's supply hour by hour on Heat Matching's heating curve at its defaults, the sinks' supply at ${fmt(DESIGN_OUTDOOR)} °C outside and below, 15 K less (at least 10 K above the return and 65 °C for hot water) at ${fmt(HEATING_LIMIT)} °C and above; ${co2Short()}, where Operation counts it hour by hour). Unsaved map edits count here; the button saves them first.${from === "twin" ? " Open Heat Matching once and its own year shows here." : ""}`
               }
             />
           </div>

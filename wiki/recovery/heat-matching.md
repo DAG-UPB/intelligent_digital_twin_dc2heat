@@ -43,13 +43,13 @@ A component can replace the built-in formula per part (`PartSeries`: `hpCop`, `h
 - heat distribution: **COP** `ΣQ_hp / ΣP_el_hp`; **waste heat used** `Σ(Q_hex + Q_hp − P_el_hp) / ΣQ_dc`; electricity use;
 - district: **demand covered**; energy used; **CO₂ saved**.
 
-**CO₂ saved** = `delivered · 0.201 / 0.9 − hpElec · 0.38` (t from MWh, `co2SavedT`), from these factors:
+**CO₂ saved** = `delivered · 0.201 / 0.95 − hpElec · 0.344` (t from MWh, `co2SavedT`), from these factors:
 
 | Factor | Value | Source |
 |---|---|---|
 | Natural gas | 0.201 kg CO₂/kWh fuel | UBA CO₂ emission factors 2022 |
-| Gas boiler seasonal efficiency | 0.9 | assumption |
-| German grid electricity | 0.38 kg CO₂/kWh | UBA Strommix 2023 (~380 g/kWh) |
+| Gas boiler seasonal efficiency | 0.95 | KWW, as the heat network's peak boiler |
+| German grid electricity | 0.344 kg CO₂/kWh | UBA Strommix 2025 (estimate; 2024: 353, 2023: 379 g/kWh) |
 
 These are fixed (a `ponytail:` note says a site's own factors would go there as settings).
 
