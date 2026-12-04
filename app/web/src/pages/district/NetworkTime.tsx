@@ -36,7 +36,8 @@ export default function NetworkTime({ hours, h, now, onHour }: { hours: NetworkH
   ];
   const playBtn = (mode: "year" | "day", name: string) => (
     <button type="button" className="btn btn--sm net__play" aria-pressed={play === mode} onClick={() => setPlay(play === mode ? null : mode)}>
-      {play === mode ? "❚❚ Pause" : `▶ ${name}`}
+      {play === mode ? "❚❚ " : "▶ "}
+      {play === mode ? "Pause" : name}
     </button>
   );
 

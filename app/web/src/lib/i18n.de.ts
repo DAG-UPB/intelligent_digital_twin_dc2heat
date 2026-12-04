@@ -386,6 +386,8 @@ const DE: Record<string, string> = {
   "Back": "Zurück",
   "Back on Visualization and Scenarios: with its models there, play scenarios. Scenarios (on now): move its levers, the KPIs follow.": "Zurück bei Visualisierung und Szenarien: sind seine Modelle da, lassen sich Szenarien durchspielen. Szenarien (jetzt an): seine Stellgrößen bewegen, die Kennzahlen folgen.",
   "Back to the defaults": "Auf Standardwerte zurücksetzen",
+  "Export as HTML": "Als HTML exportieren",
+  "Everything in this window as an HTML file, to open in any browser or print": "Alles in diesem Fenster als HTML-Datei, in jedem Browser zu öffnen oder zu drucken",
   "Back to the whole P&ID": "Zurück zum ganzen R&I-Fließbild",
   "Back: scenarios": "Zurück: Szenarien",
   "Backup avoided": "Zusatzwärme vermieden",

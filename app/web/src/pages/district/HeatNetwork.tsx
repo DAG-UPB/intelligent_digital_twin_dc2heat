@@ -22,6 +22,7 @@ import { fetchStreets, type Site } from "../../api";
 import { DATASET } from "../../dataset";
 import { demandEntries, hottestIncluded } from "../../lib/demand";
 import { errorMessage } from "../../lib/errors";
+import { exportDialog } from "../../lib/exportHtml";
 import { fmt } from "../../lib/format";
 import { defaultCurve, DESIGN_OUTDOOR, HEATING_LIMIT } from "../../lib/networkTemps";
 import { useSnapshotDetail } from "../../lib/live";
@@ -435,10 +436,20 @@ export default function HeatNetwork({
       {panel === "details" && net && econ && (
         <Dialog label="Heat distribution: the plan in detail" onClose={close} className="net__dialog">
           <div className="net__dialog-head">
-            <h2>Heat distribution: the plan in detail</h2>
-            <button type="button" className="btn btn--xs" aria-label="Close" onClick={close}>
-              ×
-            </button>
+            <h2 data-no-export>Heat distribution: the plan in detail</h2>
+            <div className="net__dialog-head" data-no-export>
+              <button
+                type="button"
+                className="btn btn--sm"
+                onClick={(e) => exportDialog(e.currentTarget, site?.source?.name)}
+                title="Everything in this window as an HTML file, to open in any browser or print"
+              >
+                Export as HTML
+              </button>
+              <button type="button" className="btn btn--xs" aria-label="Close" onClick={close}>
+                ×
+              </button>
+            </div>
           </div>
           <details className="net__how">
             <summary>How it works: the data and the plan</summary>
@@ -568,7 +579,7 @@ export default function HeatNetwork({
                   sub={`levelised, year 1's (rising ${fmt(params.escalationPct, 1)} % a year): the heat price at which it just pays${econ.gap && !econ.bewWhy ? " without the BEW aid" : ""}; sold at ${fmt(params.heatPrice)} €/MWh`}
                 />
               </div>
-              <div className="site__buttons">
+              <div className="site__buttons" data-no-export>
                 <button type="button" className="btn btn--sm" onClick={() => setPanel("costs")}>
                   Costs and assumptions…
                 </button>
@@ -642,7 +653,7 @@ export default function HeatNetwork({
         </Dialog>
       )}
       {panel === "costs" && econ && net && (
-        <NetworkCosts econ={econ} net={net} hours={hours} params={params} onParams={setParams} onClose={close} />
+        <NetworkCosts econ={econ} net={net} hours={hours} params={params} onParams={setParams} onClose={close} siteName={site?.source?.name} />
       )}
     </div>
   );

@@ -6,6 +6,7 @@
  * this browser and the card follows it at once.
  */
 import { Fragment } from "react";
+import { exportDialog } from "../../lib/exportHtml";
 import { fmt } from "../../lib/format";
 import { Dialog } from "../../ui/Dialog";
 import { NumberField } from "../../ui/NumberField";
@@ -115,6 +116,7 @@ export default function NetworkCosts({
   params,
   onParams,
   onClose,
+  siteName,
 }: {
   econ: Economics;
   net: HeatNetwork;
@@ -122,6 +124,7 @@ export default function NetworkCosts({
   params: NetworkParams;
   onParams: (p: NetworkParams) => void;
   onClose: () => void;
+  siteName?: string; // the report's subtitle
 }) {
   const set = <K extends keyof NetworkParams>(k: K, v: NetworkParams[K]) => onParams({ ...params, [k]: v });
   // the pipes of each kind by DN: metres, €/m and €
@@ -164,10 +167,15 @@ export default function NetworkCosts({
   return (
     <Dialog label="Heat distribution: costs and assumptions" onClose={onClose} className="net__dialog">
       <div className="net__dialog-head">
-        <h2>Heat distribution: costs and assumptions</h2>
-        <button type="button" className="btn btn--ghost" onClick={onClose} aria-label="Close">
-          ×
-        </button>
+        <h2 data-no-export>Heat distribution: costs and assumptions</h2>
+        <div className="net__dialog-head" data-no-export>
+          <button type="button" className="btn btn--sm" onClick={(e) => exportDialog(e.currentTarget, siteName)} title="Everything in this window as an HTML file, to open in any browser or print">
+            Export as HTML
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </div>
       </div>
       <p className="muted">
         {fmt(net.chosen.length)} buildings, {fmt(net.totalM)} m of pipe ({fmt(eurPerM)} €/m on average), {fmt(y.soldMwh)} MWh a year sold. Investment{" "}
@@ -389,7 +397,7 @@ export default function NetworkCosts({
       <section className="net__assumptions">
         <div className="net__dialog-head">
           <span className="caps">Assumptions</span>
-          <button type="button" className="btn btn--sm" onClick={() => onParams(DEFAULT_PARAMS)}>
+          <button type="button" className="btn btn--sm" onClick={() => onParams(DEFAULT_PARAMS)} data-no-export>
             Back to the defaults
           </button>
         </div>

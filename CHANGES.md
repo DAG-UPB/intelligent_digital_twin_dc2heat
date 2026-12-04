@@ -3,6 +3,17 @@
 Newest first, one entry per change: the date, who (person · agent), the area, what changed and why, the files, the
 checks run (and what could not be checked), what stays open. Keep it short; the details are in the code and the docs.
 
+## 2026-12-04 · owner · Claude · Site map: the heat distribution's dialogs as HTML reports
+
+- “Export as HTML” in *Costs and assumptions…* and in *Details…* saves the dialog as one standalone HTML file
+  (`<title>-<date>.html` in Downloads): as on screen (language, theme, charts), values typed in written in, `<details>`
+  open, the action buttons left out (`data-no-export`), the page's styles inlined; opens in any browser, prints.
+  Also: “Play the year / day” and “Pause” were never translated (one string with the ▶); now German.
+  Files: `lib/exportHtml.ts` (+test), `NetworkCosts.tsx`, `HeatNetwork.tsx`, `NetworkTime.tsx`, `i18n.de.ts`.
+- Checked: vitest (735), typecheck, lint; on 7612 (examples) Costs exported in English and German, Details in English, the files
+  opened on their own and looked at; the play buttons German. Open: e2e `network.spec.ts` expects “of 150” heat sinks,
+  but the uncommitted `data/sim_recovery_air/site.json` (not from this change) has 149; the other 24 specs pass.
+
 ## 2026-11-27 · owner · Claude · Site map: the steps explained under the “?”
 
 - The “?” beside the Site panel's steps (① Data center → ② District → ③ Heat distribution → Quick analysis) now opens
