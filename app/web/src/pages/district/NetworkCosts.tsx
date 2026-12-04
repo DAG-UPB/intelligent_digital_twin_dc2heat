@@ -14,6 +14,8 @@ import { Segmented } from "../../ui/Segmented";
 import { Switch } from "../../ui/Switch";
 import type { HeatNetwork } from "./network";
 import { DayPair, FigureLegend, MonthBars, YearFlow } from "./networkFigures";
+import { yearOutdoor } from "./quickAnalysis";
+import { weatherYear } from "./weatherYear";
 import {
   BEW_M4_SOURCE,
   BEW_SOURCE,
@@ -180,8 +182,9 @@ export default function NetworkCosts({
       <p className="muted">
         {fmt(net.chosen.length)} buildings, {fmt(net.totalM)} m of pipe ({fmt(eurPerM)} €/m on average), {fmt(y.soldMwh)} MWh a year sold. Investment{" "}
         {fmt(econ.invest / 1e6, 2)} M€ after grants, net present value {fmt(econ.npv / 1e6, 2)} M€ over {fmt(params.years)} years, break-even{" "}
-        {econ.breakEven == null ? `not within ${fmt(params.years)} years` : `in year ${fmt(econ.breakEven)}`}, heat at {fmt(econ.lcoh)} €/MWh. All in € of each
-        year (rising with the prices: the discount rate is a nominal one), net of VAT, as the network&apos;s operator sees it (no taxes, no financing); the heat price is paid by the apartments it supplies (below).
+        {econ.breakEven == null ? `not within ${fmt(params.years)} years` : `in year ${fmt(econ.breakEven)}`}, heat at {fmt(econ.lcoh)} €/MWh in year 1&apos;s prices,
+        rising with them ({fmt(econ.lcohFlat)} €/MWh as a flat cost of heat), before BEW aid. All in € of each year (rising with the prices: the discount rate is
+        a nominal one), net of VAT, as the network&apos;s operator sees it (no taxes, no financing); the heat price is paid by the apartments it supplies (below).
       </p>
 
       <div className="net__dialog-grid">
@@ -225,7 +228,7 @@ export default function NetworkCosts({
                   {econ.bewWhy
                     ? `none: ${econ.bewWhy}`
                     : econ.gap
-                      ? `Modul 2: up to ${fmt(params.bewPct)} % of the eligible (not the gas boiler), first, at most the funding gap of ${keur(econ.gap)} k€; the operating aid only for what of the gap is left; Modul 1: half the study`
+                      ? `Modul 2: up to ${fmt(params.bewPct)} % of the eligible (not the gas boiler), first, at most the funding gap of ${keur(econ.gap)} k€ (the network's own NPV shortfall; no counterfactual); the operating aid only for what of the gap is left; Modul 1: half the study`
                       : "Modul 2 and the operating aid: none, no funding gap (the network pays without BEW); Modul 1: half the study"}
                 </td>
                 <td className="num">−{keur(econ.grant)}</td>
@@ -257,16 +260,20 @@ export default function NetworkCosts({
                 <td className="num">{fmt(y.soldMwh)} MWh</td>
               </tr>
               <tr>
+                <td>lost by the pipes ({fmt(econ.lossShare * 100, 1)} %)</td>
+                <td className="num">{fmt(y.lossMwh)} MWh</td>
+              </tr>
+              <tr>
+                <td>Heat made at the station (sold + lost)</td>
+                <td className="num">{fmt(y.soldMwh + y.lossMwh)} MWh</td>
+              </tr>
+              <tr>
                 <td>from the heat pump (seasonal COP {fmt(y.scop, 1)})</td>
                 <td className="num">{fmt(y.hpMwh)} MWh</td>
               </tr>
               <tr>
                 <td>from the gas peak boiler</td>
                 <td className="num">{fmt(y.boilerMwh)} MWh</td>
-              </tr>
-              <tr>
-                <td>lost by the pipes ({fmt(econ.lossShare * 100, 1)} %)</td>
-                <td className="num">{fmt(y.lossMwh)} MWh</td>
               </tr>
               <tr>
                 <td>heat pump electricity</td>
@@ -302,11 +309,13 @@ export default function NetworkCosts({
             The heat pump is{" "}
             {params.fullPeak
               ? "sized to the buildings' design peak"
-              : `sized to ${fmt(params.hpSharePct)} % of the network's peak hour (larger if ${fmt(params.dcSharePct)} % of the year's heat from the data center needs it)`}{" "}
+              : `sized to ${fmt(params.hpSharePct)} % of the network's peak hour (larger if ${fmt(params.dcSharePct)} % of the year's heat from the heat pump needs it)`}{" "}
             ({fmt(econ.hpKw)} kW; the data center&apos;s heat allows {fmt(econ.capacityKw)} kW): {fmt(econ.dcShare * 100)} % of the heat, the gas peak boiler{" "}
             {fmt(econ.boilerShare * 100)} %. The hour by hour run (Heat Matching&apos;s formulas, no tank) sums the buildings&apos; profiles, each a typical
             building&apos;s hour: the peak boiler ({fmt(econ.boilerKw)} kW), the pipes and the network pumps are sized for its largest hour, at least for the
-            buildings&apos; design peaks on a day at −12 °C × simultaneity.
+            buildings&apos; design peaks on a day at −12 °C × simultaneity.{" "}
+            {`The boiler is no backup for a heat-pump outage: the design hour without the heat pump would take ${fmt(econ.hpKw)} kW more.`}{" "}
+            {`The weather year (${weatherYear().label}, its coldest hour ${fmt(Math.min(...yearOutdoor()))} °C) and its buildings' hours adding up in full (no simultaneity) set the boiler's share: a colder winter needs more of it.`}
           </div>
           <span className="caps">Per apartment</span>
           <table className="net__table" aria-label="Per apartment">
@@ -390,7 +399,8 @@ export default function NetworkCosts({
         </table>
         <div className="site__hint">
           Energy: the heat pump&apos;s and the pumps&apos; electricity, the boiler&apos;s gas and its CO₂ price, the waste heat bought. Year 0: the investment
-          after grants. The last year adds what is left of the pipes, the heat pump and the substations (straight-line over their lives).
+          after grants. The last year adds what is left of the pipes, the heat pump, the substations, the network pumps and the boiler (straight-line over
+          their lives).
         </div>
       </details>
 

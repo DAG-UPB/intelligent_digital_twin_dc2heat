@@ -17,10 +17,10 @@ import { DEFAULT_OPTIONS, matchHeat } from "../../lib/matching";
 import { fmt } from "../../lib/format";
 import { CO2 } from "../../lib/partKpis";
 import { perMonth } from "../../lib/profile";
-import { DC_SHARE, HP_SHARE, stationCapacity } from "./hpSizing";
+import { HP_SHARE, stationCapacity } from "./hpSizing";
 import { buildingKw, DENSITY_PULL, type HeatNetwork, type Pipe } from "./network";
 import { atHour } from "./networkView";
-import { ceilingKw, flatDc, HOURS, RECOVERED, YEAR_TIMES, yearOutdoor, yearSupply } from "./quickAnalysis";
+import { flatDc, HOURS, RECOVERED, YEAR_TIMES, yearOutdoor, yearSupply } from "./quickAnalysis";
 import { wasteKw } from "./siteEdits";
 
 /** Where a default comes from: a short label and, when there is one, the link. */
@@ -32,10 +32,6 @@ export interface Source {
 const KWW: Source = {
   label: "KWW-Technikkatalog Wärmeplanung 1.1 (dena, 2026)",
   url: "https://api.kww-halle.de/fileadmin/PDFs/KWW-Technikkatalog-Waermeplanung_08-2026_Version_1.1.xlsx",
-};
-const KWW_DOC: Source = {
-  label: "KWW-Technikkatalog, Begleitdokument (dena, 2026)",
-  url: "https://api.kww-halle.de/fileadmin/PDFs/KWW-Technikkatalog-Waermeplanung_Begleitdokument_08-2026.pdf",
 };
 const DEA_NET: Source = { label: "Danish Energy Agency, Technology Data for Energy Transport (2025)", url: "https://ens.dk/media/7681/download" };
 const DEA_HP: Source = { label: "Danish Energy Agency, Technology Data, waste-heat heat pump 3 MW (2025)", url: "https://ens.dk/media/8615/download" };
@@ -49,6 +45,9 @@ const BEW_M4: Source = {
   url: "https://www.bafa.de/SharedDocs/Downloads/DE/Energie/bew_merkblatt_antragstellung_m4.pdf?__blob=publicationFile",
 };
 const ESTIMATE: Source = { label: "estimate" };
+/** Natural gas's gross over its net calorific value (Hs/Hi, H gas ~1.11): gas is billed by Hs, a boiler's efficiency and
+ * the CO₂ factor are by Hi. */
+export const GAS_HS_PER_HI = 1.11;
 
 /** One pipe size: inner diameter, € per trench metre (a supply and return pair, paved, 2026, net), heat loss of the
  * pair at 70/40 °C in ground of 10 °C, and what it carries at 150 Pa/m with 30 K between supply and return. */
@@ -93,6 +92,7 @@ export interface NetworkParams {
   area: "inner_city" | "suburban";
   pipeScale: number;
   sourceDtK: number;
+  carnotPct: number; // the heat pump's COP as a share of Carnot's, between the source's mean and the supply
   groundC: number;
   minDensity: number;
   densityPullPct: number; // how strongly the pipes prefer streets of high heat line density (network.ts densityPull), %
@@ -104,7 +104,7 @@ export interface NetworkParams {
   hpEurPerKw: number;
   substationA: number;
   pumpsEurPerKw: number;
-  boilerEurPerKw: number;
+  boilerA: number; // the peak boiler's investment a·P_kW^0.699 (KWW Tab 20)
   gridEurPerKwEl: number;
   planningPct: number;
   contingencyPct: number;
@@ -122,6 +122,8 @@ export interface NetworkParams {
   co2Rise: number;
   hpOmPct: number;
   hpOmVar: number;
+  boilerOmPct: number;
+  boilerOmVar: number;
   netOmPerMw: number;
   netOmVar: number;
   substationOm: number;
@@ -142,20 +144,21 @@ export const DEFAULT_PARAMS: NetworkParams = {
   area: "inner_city",
   pipeScale: 1,
   sourceDtK: 10,
+  carnotPct: 57,
   groundC: 10,
   minDensity: 1.5,
   densityPullPct: DENSITY_PULL * 100,
   reachM: 500,
   hpSharePct: HP_SHARE * 100,
-  dcSharePct: DC_SHARE * 100,
+  dcSharePct: 90, // BEW 4.2.1: ≥ 75 % renewable or waste heat and ≤ 10 % from the gas boiler
   fullPeak: false,
   useAll: false,
   hpEurPerKw: 950,
   substationA: 2070,
   pumpsEurPerKw: 100,
-  boilerEurPerKw: 100,
+  boilerA: 920,
   gridEurPerKwEl: 130,
-  planningPct: 15,
+  planningPct: 18,
   contingencyPct: 10,
   studyEur: 100_000,
   bew: true,
@@ -171,6 +174,8 @@ export const DEFAULT_PARAMS: NetworkParams = {
   co2Rise: 8,
   hpOmPct: 3,
   hpOmVar: 2,
+  boilerOmPct: 2,
+  boilerOmVar: 2,
   netOmPerMw: 1000,
   netOmVar: 2,
   substationOm: 170,
@@ -248,15 +253,15 @@ export const PARAMS: ParamDef[] = [
     note: "KWW Tab 39 (> 1 MW), per kW of the network's peak (its largest hour)",
   },
   {
-    key: "boilerEurPerKw",
+    key: "boilerA",
     group: "Investment",
-    label: "Gas peak boiler",
-    unit: "€/kW",
+    label: "Gas peak boiler, a in a·P^0.7",
+    unit: "€",
     min: 0,
-    max: 300,
-    step: 5,
+    max: 3000,
+    step: 10,
     source: KWW,
-    note: "KWW Tab 20: 140 €/kW at 0.5 MW, 60 at 10 MW; 100 in between is interpolated",
+    note: "KWW Tab 20's curve, a·P_kW^0.699: ~140 €/kW at 0.5 MW, ~65 €/kW at 7 MW",
   },
   {
     key: "gridEurPerKwEl",
@@ -281,7 +286,7 @@ export const PARAMS: ParamDef[] = [
     max: 40,
     step: 1,
     source: DEA_NET,
-    note: "design, permits, tender, supervision; on the pipes, pumps and substations (the heat pump's price has its engineering)",
+    note: "design, permits, tender, supervision; on top of the pipes, pumps and substations (the heat pump's price has its engineering). DEA: 15 % of the total, i.e. ~18 % on top",
   },
   {
     key: "contingencyPct",
@@ -314,7 +319,7 @@ export const PARAMS: ParamDef[] = [
     max: 40,
     step: 1,
     source: BEW,
-    note: "of the eligible investment (not the gas boiler), at most the funding gap; new networks need ≥ 75 % waste or renewable heat and > 16 buildings",
+    note: "of the eligible investment (not the gas boiler), at most the funding gap; a new network needs ≥ 75 % waste or renewable heat, at most 10 % from gas or oil boilers (not CHP), and more than 16 buildings or 100 dwellings (BEW 4.2.1)",
   },
   {
     key: "sourceDtK",
@@ -326,6 +331,17 @@ export const PARAMS: ParamDef[] = [
     step: 1,
     source: ESTIMATE,
     note: "sizes the transmission line: its warm water (e.g. 30/20 °C) carries less per pipe than the 70/40 network",
+  },
+  {
+    key: "carnotPct",
+    group: "Operation",
+    label: "Heat pump quality (share of Carnot)",
+    unit: "%",
+    min: 30,
+    max: 70,
+    step: 1,
+    source: KWW,
+    note: "its COP = this × T_supply / (T_supply − T_source), T_source the data center's water at its mean in the heat pump (warm inlet − the loop's ΔT / 2); KWW Tab 26: Gütegrad 57 %. With 70/65 °C supply that gives a seasonal COP ~3.6, as DEA's 3 MW waste-heat heat pump. Heat Matching and the quick analysis use 50 % at the inlet",
   },
   {
     key: "reachM",
@@ -350,7 +366,7 @@ export const PARAMS: ParamDef[] = [
       label: "Stadt Würzburg, Quartierskonzept Heidingsfeld II",
       url: "https://www.wuerzburg.de/media/www.wuerzburg.de/org/med_512847/563070_quartierskonzept_heidingsfeld_teil_ii.pdf",
     },
-    note: "a branch carrying less is cut from the plan; rule of thumb > 1.5, QM Holzheizwerke 1.8, the Frankfurt study 2.9",
+    note: "a branch carrying less is cut from the plan; the Würzburg study's rule of thumb > 1.5, the Frankfurt study 2.9",
   },
   {
     key: "densityPullPct",
@@ -383,7 +399,7 @@ export const PARAMS: ParamDef[] = [
     max: 100,
     step: 1,
     source: BEW,
-    note: "buildings join while the heat pump the data center's heat allows still gives this share of the network's yearly heat; BEW: 75 % for a new network",
+    note: "buildings join while the heat pump the data center's heat allows still gives this share of the network's yearly heat. BEW for a new network: ≥ 75 % renewable or waste heat and at most 10 % from a gas boiler, so 90 % with a gas peak boiler",
   },
   {
     key: "heatPrice",
@@ -436,12 +452,12 @@ export const PARAMS: ParamDef[] = [
     key: "gasPrice",
     group: "Operation",
     label: "Gas price (peak boiler)",
-    unit: "€/MWh",
+    unit: "€/MWh Hs",
     min: 0,
     max: 200,
     step: 1,
-    source: FFM,
-    note: "without the CO₂ price; the Frankfurt study used 80 €/MWh for 2025",
+    source: ESTIMATE,
+    note: `without the CO₂ price, per MWh by the gross calorific value (Hs) as gas is billed: ${GAS_HS_PER_HI} × the gas by its net value (Hi), on which the boiler's efficiency is given; the Frankfurt study used 80 €/MWh for 2025`,
   },
   { key: "boilerEffPct", group: "Operation", label: "Peak boiler efficiency", unit: "%", min: 70, max: 110, step: 1, source: KWW },
   {
@@ -481,6 +497,18 @@ export const PARAMS: ParamDef[] = [
     note: "of its investment a year; DEA's is much lower",
   },
   { key: "hpOmVar", group: "Operation", label: "Heat pump O&M, per MWh", unit: "€/MWh", min: 0, max: 10, step: 0.1, source: KWW },
+  {
+    key: "boilerOmPct",
+    group: "Operation",
+    label: "Peak boiler O&M, fixed",
+    unit: "%/a",
+    min: 0,
+    max: 6,
+    step: 0.1,
+    source: KWW,
+    note: "of its investment a year (KWW Tab 20)",
+  },
+  { key: "boilerOmVar", group: "Operation", label: "Peak boiler O&M, per MWh", unit: "€/MWh", min: 0, max: 10, step: 0.1, source: KWW, note: "per MWh of its heat (KWW Tab 20)" },
   {
     key: "netOmPerMw",
     group: "Operation",
@@ -557,8 +585,8 @@ export const PARAMS: ParamDef[] = [
     min: 0,
     max: 15,
     step: 0.1,
-    source: KWW_DOC,
-    note: "a nominal rate: the cash flows are in each year's euros and rise with the prices (the price rise below); KWW 5 %; DEA 3.5 %; the Frankfurt study 3 % (9 % as a sensitivity)",
+    source: ESTIMATE,
+    note: "a nominal rate, the operator's: the cash flows are in each year's euros and rise with the prices (the price rise below). KWW uses 5 % real on costs in real euros, ~7.1 % nominal at a 2 % price rise; the Frankfurt study 3 % nominal (9 % as a sensitivity)",
   },
   {
     key: "escalationPct",
@@ -581,7 +609,7 @@ export const PARAMS: ParamDef[] = [
     max: 60,
     step: 1,
     source: DEA_NET,
-    note: "DEA 45 (30-60); the network pumps last 20 years, the grid connection fee is paid once (no value left at the end)",
+    note: "DEA 45 (30-60); the network pumps last 40 years (KWW Tab 39), the grid connection fee is paid once (no value left at the end)",
   },
   { key: "hpLife", group: "Money", label: "Heat pump's life", unit: "years", min: 10, max: 40, step: 1, source: DEA_HP },
   { key: "substationLife", group: "Money", label: "Substations' life", unit: "years", min: 10, max: 40, step: 1, source: KWW },
@@ -590,8 +618,9 @@ export const BEW_SOURCE = BEW;
 export const BEW_M4_SOURCE = BEW_M4;
 
 const BOILER_LIFE = 30; // KWW Tab 20
-// ponytail: an estimate (large network pumps last some 15-25 years; before, the pipes' 40); a setting if it matters
-const PUMP_LIFE = 20;
+const BOILER_B = 0.699; // KWW Tab 20: I = a · P_kW^b
+const PUMP_LIFE = 40; // KWW Tab 39 (Pumpstationen)
+const BEW_MAX_FOSSIL = 0.1; // BEW 4.2.1: at most 10 % of the heat from gas- or oil-fired plants that are not CHP
 const PA_PER_M = 150; // the DN table's specific pressure loss (PIPE_SOURCE: Nussbaumer & Thalmann 2017), the pumps' head per metre
 const SUBSTATION_B = 0.37917; // KWW Tab 40: I = a · P_kW^b
 const BEW_MIN_SHARE = 0.75; // BEW: a new network needs this share of renewable or waste heat
@@ -611,11 +640,24 @@ export function bewOperatingEurPerMwh(scop: number): number {
  * the heating curve), or that the source feeds in directly (cop 0: no heat pump runs). */
 export const copLabel = (cop: number) => (cop > 0 ? `seasonal COP ${fmt(cop, 1)}` : "direct, no heat pump");
 
-/** The heat-pump heat the data center's heat allows for a network designed for `supplyC`/`returnC`, its supply on the
- * heating curve over the typical year (quickAnalysis.ts yearSupply): the largest hour of q × COP/(COP − 1), which is
- * the coldest hour's (the highest supply, the lowest COP). The plan's and the economics' ceiling. */
-export const capacityOnCurve = (src: Site["source"], supplyC: number, returnC: number) =>
-  src ? ceilingKw(flatDc(wasteKw(src), src.temp_c), yearSupply(supplyC, returnC)) : 0;
+/** The temperature the heat pump's COP is taken at: the data center's water is cooled by `sourceDtK` in its
+ * evaporator (e.g. 19 → 9 °C), so its mean (14 °C), not the warm inlet. */
+export const sourceMeanC = (src: NonNullable<Site["source"]>, sourceDtK: number) => src.temp_c - sourceDtK / 2;
+
+/** The heat pump's side of the assumptions: the source loop's ΔT and its share of Carnot. */
+export type HpSide = Pick<NetworkParams, "sourceDtK" | "carnotPct">;
+
+/** The heat-pump heat the data center's heat allows hour by hour for a network designed for `supplyC`/`returnC`, its
+ * supply on the heating curve over the typical year (quickAnalysis.ts yearSupply): q × COP/(COP − 1) of each hour, the
+ * COP at the source's mean temperature (sourceMeanC). The planner's share checks count it hour by hour. */
+export const capacityHours = (src: Site["source"], supplyC: number, returnC: number, hp: HpSide = DEFAULT_PARAMS): number[] =>
+  src
+    ? yearSupply(supplyC, returnC).map((s) => stationCapacity(wasteKw(src), sourceMeanC(src, hp.sourceDtK), s, hp.carnotPct / 100).kw)
+    : new Array<number>(HOURS).fill(0);
+
+/** Its largest hour, the coldest one's (the highest supply, the lowest COP): the plan's and the economics' ceiling. */
+export const capacityOnCurve = (src: Site["source"], supplyC: number, returnC: number, hp: HpSide = DEFAULT_PARAMS) =>
+  Math.max(0, ...capacityHours(src, supplyC, returnC, hp));
 
 /** The network's typical year hour by hour (kW, 8,760 values: YEAR_TIMES). */
 export interface YearHours {
@@ -650,7 +692,7 @@ export interface HeatYear {
  * they are: each is a typical building's hour, not its design load, so their sum is the network's hour (the boiler's
  * largest hour, and the pipes are sized for it too). A source hot enough for the exchanger alone (no heat pump) gives at
  * most the station's size too: the station and the transmission line are sized and costed for `hpKw`. */
-export function heatYear(site: Site, chosen: string[], hpKw: number, lossKw: number, transLossKw: number): HeatYear {
+export function heatYear(site: Site, chosen: string[], hpKw: number, lossKw: number, transLossKw: number, hp: HpSide = DEFAULT_PARAMS): HeatYear {
   const ids = new Set(chosen);
   const entries = demandEntries(site).filter((e) => ids.has(e.id) && isIncluded(e.settings));
   const kw = new Array<number>(HOURS).fill(0);
@@ -672,10 +714,11 @@ export function heatYear(site: Site, chosen: string[], hpKw: number, lossKw: num
   // matchHeat's direct path has no limit of its own (hpCapacity is the heat pump's): in the hours the source feeds in
   // directly the heat offered is cut to the station
   const offered = wasteKw(src) - transLossKw;
-  const dc = flatDc(offered, src.temp_c);
-  const direct = supply.map((s) => stationCapacity(offered, src.temp_c, s).direct);
+  const srcC = sourceMeanC(src, hp.sourceDtK); // the COP at the source's mean temperature
+  const dc = flatDc(offered, srcC);
+  const direct = supply.map((s) => stationCapacity(offered, srcC, s).direct);
   dc.q = dc.q.map((q, h) => (direct[h] ? Math.min(q, hpKw) : q));
-  const o = { ...DEFAULT_OPTIONS, ...RECOVERED, recovery: "auto" as const, hpCapacity: hpKw, tankKwh: 0, hpTauH: 0 };
+  const o = { ...DEFAULT_OPTIONS, ...RECOVERED, recovery: "auto" as const, hpCapacity: hpKw, tankKwh: 0, hpTauH: 0, carnotEff: hp.carnotPct / 100 };
   const r = matchHeat(
     dc.q,
     dc.t,
@@ -767,6 +810,7 @@ export interface Economics {
   breakEven: number | null; // the first year the cumulative discounted cash flow is ≥ 0
   payback: number | null; // simple: the years until the undiscounted flows (no residual value) have paid the investment back; null: not within the horizon
   lcoh: number; // €/MWh sold in the first year's prices, rising as the heat price: the heat price at which the NPV is 0
+  lcohFlat: number; // the usual levelised cost of heat: the costs' present value ÷ the MWh's, flat (not rising with the prices)
   m4EurPerMwh: number; // the BEW operating aid's rate per MWh of heat-pump heat (0: none)
   m4PaidEurPerMwh: number; // what of it is paid in year 1: at most 90 % of the heat pump's electricity cost
   pumpMwh: number; // the network pumps' electricity in the typical year
@@ -823,8 +867,9 @@ export function networkEconomics(site: Site, net: HeatNetwork, params: NetworkPa
   const dt = Math.max(1, supplyC - returnC);
   const src = site.source;
   // at the design supply: whether the source feeds in directly all year (no heat pump)
-  const st = stationCapacity(wasteKw(src), src?.temp_c ?? 0, supplyC);
-  const capacityKw = capacityOnCurve(src, supplyC, returnC);
+  const srcC = src ? sourceMeanC(src, p.sourceDtK) : 0;
+  const st = stationCapacity(wasteKw(src), srcC, supplyC, p.carnotPct / 100);
+  const capacityKw = capacityOnCurve(src, supplyC, returnC, p);
   const hpKw = Math.min(net.hpKw, capacityKw); // the plan's (network.ts), within what this data center's heat gives
 
   // what a run carries in its largest hour of the typical year (its buildings' hours summed): the station sends that
@@ -871,13 +916,13 @@ export function networkEconomics(site: Site, net: HeatNetwork, params: NetworkPa
   const supplyYear = yearSupply(supplyC, returnC);
   if (src) {
     for (let h = 0; h < H; h++) {
-      const c = stationCapacity(wasteKw(src), src.temp_c, supplyYear[h]);
+      const c = stationCapacity(wasteKw(src), srcC, supplyYear[h], p.carnotPct / 100);
       drawKw = Math.max(drawKw, Math.min(hpKw, all[h] + hotLossKw) * (c.direct ? 1 : 1 - 1 / c.cop));
     }
   }
   const pipes = net.pipes.map((pipe, i): SizedPipe => hotPipes[i] ?? sized(pipe, Math.min(drawKw, wasteKw(src))));
   const lossW = (kind: "trans" | "hot") => sum(pipes.filter((x) => (x.pipe.kind === "transmission") === (kind === "trans")).map((x) => x.lossW));
-  const year = heatYear(site, net.chosen, hpKw, lossW("hot") / 1000, lossW("trans") / 1000);
+  const year = heatYear(site, net.chosen, hpKw, lossW("hot") / 1000, lossW("trans") / 1000, p);
   // the grid connection: the heat pump's largest hour of electricity in the year (the COP of each hour: A10)
   const elecKw = year.hours.hpElecKw.reduce((a, b) => Math.max(a, b), 0);
   // the peak boiler: the design hour (the design peak, at least the typical year's largest hour, with the hot pipes'
@@ -962,8 +1007,8 @@ export function networkEconomics(site: Site, net: HeatNetwork, params: NetworkPa
     {
       key: "boiler",
       label: "Gas peak boiler",
-      detail: `${fmt(boilerKw)} kW × ${fmt(p.boilerEurPerKw)} €/kW`,
-      eur: boilerKw * p.boilerEurPerKw,
+      detail: `${fmt(boilerKw)} kW: ${fmt(p.boilerA)} € × P_kW^0,7`,
+      eur: boilerKw > 0 ? p.boilerA * boilerKw ** BOILER_B : 0,
       asset: "boiler",
       eligible: false,
     },
@@ -989,15 +1034,20 @@ export function networkEconomics(site: Site, net: HeatNetwork, params: NetworkPa
   const lines = [...hard, planning, contingency, study];
   const capex = sum(lines.map((l) => l.eur));
 
-  // BEW: new networks need ≥ 75 % waste or renewable heat and more than 16 buildings or more than 100 dwellings
-  const share = year.soldMwh + year.lossMwh > 0 ? year.hpMwh / (year.soldMwh + year.lossMwh) : 0;
+  // BEW 4.2.1: a new network needs ≥ 75 % waste or renewable heat, at most 10 % from gas or oil boilers (not CHP), and
+  // more than 16 buildings or more than 100 dwellings
+  const made = year.soldMwh + year.lossMwh;
+  const share = made > 0 ? year.hpMwh / made : 0;
+  const boilerShare = made > 0 ? year.boilerMwh / made : 0;
   const bewWhy = !p.bew
     ? "switched off"
     : n < BEW_MIN_BUILDINGS && apartments <= BEW_MAX_SMALL_DWELLINGS
       ? `only ${n} building${n === 1 ? "" : "s"} and ${fmt(apartments)} dwellings (BEW: more than 16 buildings or 100 dwellings)`
       : share < BEW_MIN_SHARE
         ? `${fmt(Math.floor(share * 1000) / 10, 1)} % of the heat from the heat pump (BEW: at least 75 %)` // floored: 74.96 % is not "75,0 %"
-        : null;
+        : boilerShare > BEW_MAX_FOSSIL
+          ? `${fmt(Math.ceil(boilerShare * 1000) / 10, 1)} % of the heat from the gas boiler (BEW: at most 10 % from gas or oil boilers)`
+          : null;
   const m4Rate = !bewWhy && p.bewOperating && !st.direct ? bewOperatingEurPerMwh(year.scop) : 0;
 
   // the cash flows of an investment after grants `invest` and a share `aid` of the operating aid: year 0 the
@@ -1006,22 +1056,28 @@ export function networkEconomics(site: Site, net: HeatNetwork, params: NetworkPa
   const N = p.years;
   const r = p.discountPct / 100;
   const hpCapex = st.direct ? 0 : hard[0].eur; // the heat pump's O&M (none without one)
+  const boilerCapex = hard.find((l) => l.key === "boiler")!.eur;
   const cashFlows = (invest: number, aid: number) => {
     const flows: CashFlow[] = [{ year: 0, revenue: 0, energy: 0, om: 0, subsidy: 0, reinvest: 0, residual: 0, net: -invest, disc: -invest, cum: -invest }];
     for (let y = 1; y <= N; y++) {
       const f = (1 + p.escalationPct / 100) ** (y - 1);
       const d = (1 - p.demandDeclinePct / 100) ** (y - 1);
-      const gas = (year.boilerMwh * d) / (p.boilerEffPct / 100);
-      const elec = (year.hpElecMwh + pumpMwh) * d * p.elecPrice * f;
-      const energy = elec + gas * p.gasPrice * f + gas * CO2.gas * (p.co2Price + p.co2Rise * (y - 1)) + year.sourceMwh * d * p.wasteHeatPrice * f;
+      // the heat made falls with the demand, not with the pipes' losses: the station's heat, power and gas by this
+      const dm = made > 0 ? (year.soldMwh * d + year.lossMwh) / made : d;
+      const gas = (year.boilerMwh * dm) / (p.boilerEffPct / 100); // MWh by its net calorific value (Hi)
+      const elec = (year.hpElecMwh + pumpMwh) * dm * p.elecPrice * f;
+      const energy =
+        elec + gas * GAS_HS_PER_HI * p.gasPrice * f + gas * CO2.gas * (p.co2Price + p.co2Rise * (y - 1)) + year.sourceMwh * dm * p.wasteHeatPrice * f;
       const om =
         ((hpCapex * p.hpOmPct) / 100 +
+          (boilerCapex * p.boilerOmPct) / 100 +
           (designKw / 1000) * p.netOmPerMw +
           n * (p.substationOm + p.meteringEur) +
-          ((st.direct ? 0 : year.hpMwh * p.hpOmVar) + year.soldMwh * p.netOmVar) * d) *
+          ((st.direct ? 0 : year.hpMwh * p.hpOmVar) + year.boilerMwh * p.boilerOmVar) * dm +
+          year.soldMwh * p.netOmVar * d) *
         f;
       // the aid: at most 90 % of the heat pump's electricity cost
-      const subsidy = y <= BEW_M4_YEARS ? aid * Math.min(m4Rate * year.hpMwh * d, 0.9 * year.hpElecMwh * d * p.elecPrice * f) : 0;
+      const subsidy = y <= BEW_M4_YEARS ? aid * Math.min(m4Rate * year.hpMwh * dm, 0.9 * year.hpElecMwh * dm * p.elecPrice * f) : 0;
       let reinvest = 0;
       let residual = 0;
       for (const l of lines) {
@@ -1072,6 +1128,8 @@ export function networkEconomics(site: Site, net: HeatNetwork, params: NetworkPa
   const grow = (1 - p.demandDeclinePct / 100) * (1 + p.escalationPct / 100);
   const heatPv = sum(none.slice(1).map((x) => (year.soldMwh * grow ** (x.year - 1)) / (1 + r) ** x.year));
   const costPv = capex - m1 + pv((x) => x.energy + x.om + x.reinvest - x.residual - x.subsidy);
+  // the usual levelised cost: the same costs over the heat's MWh, not rising with the prices (KWW's, the Frankfurt study's)
+  const mwhPv = sum(none.slice(1).map((x) => (year.soldMwh * (1 - p.demandDeclinePct / 100) ** (x.year - 1)) / (1 + r) ** x.year));
   return {
     supplyC,
     returnC,
@@ -1080,7 +1138,7 @@ export function networkEconomics(site: Site, net: HeatNetwork, params: NetworkPa
     hpKw,
     boilerKw,
     dcShare: share,
-    boilerShare: year.soldMwh + year.lossMwh > 0 ? year.boilerMwh / (year.soldMwh + year.lossMwh) : 0,
+    boilerShare,
     pipes,
     lines,
     capex,
@@ -1095,6 +1153,7 @@ export function networkEconomics(site: Site, net: HeatNetwork, params: NetworkPa
     breakEven: be ? be.year : null,
     payback: simplePayback(flows, invest),
     lcoh: heatPv > 0 ? costPv / heatPv : 0,
+    lcohFlat: mwhPv > 0 ? costPv / mwhPv : 0,
     m4EurPerMwh: m4Rate * aid,
     m4PaidEurPerMwh: year.hpMwh > 0 ? (flows[1]?.subsidy ?? 0) / year.hpMwh : 0,
     pumpMwh,

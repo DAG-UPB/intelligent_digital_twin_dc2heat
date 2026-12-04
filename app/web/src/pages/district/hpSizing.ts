@@ -15,17 +15,26 @@ export const DC_SHARE = 0.75;
 /** The heat-pump heat the data center's waste heat allows at the sinks' supply temperature (its heat used, the Data
  * center card's: no exchanger share off it again; Heat Matching's COP), and the COP; a source hot enough goes straight
  * through the exchanger. */
-export function stationCapacity(sourceKw: number, sourceC: number, supplyC: number) {
+export function stationCapacity(sourceKw: number, sourceC: number, supplyC: number, carnotEff = DEFAULT_OPTIONS.carnotEff) {
   const o = DEFAULT_OPTIONS;
   const usable = Math.max(0, sourceKw);
   const direct = sourceC >= supplyC + o.approach;
-  const cop = carnotCop(sourceC, supplyC, o.carnotEff);
+  const cop = carnotCop(sourceC, supplyC, carnotEff);
   return { kw: direct ? usable : (usable * cop) / (cop - 1), cop, direct };
 }
 
 /** The heat pump for a year of demand (kW per hour) plus a constant loss (kW): `hpShare` of the demand's peak hour,
- * raised until it gives `minShare` of the year's heat (demand and loss), never above `capacityKw` (stationCapacity). */
-export function heatPumpKw(year: ArrayLike<number>, lossKw: number, capacityKw: number, hpShare = HP_SHARE, minShare = DC_SHARE): number {
+ * raised until it gives `minShare` of the year's heat (demand and loss), never above `capacityKw` (stationCapacity).
+ * `capAt`: what the data center's heat allows in each hour (its COP moves with the supply on the heating curve), so a
+ * milder hour gives less than the coldest one's `capacityKw`; without it, `capacityKw` every hour. */
+export function heatPumpKw(
+  year: ArrayLike<number>,
+  lossKw: number,
+  capacityKw: number,
+  hpShare = HP_SHARE,
+  minShare = DC_SHARE,
+  capAt?: ArrayLike<number>,
+): number {
   let peak = 0;
   let made = 0;
   for (let h = 0; h < year.length; h++) {
@@ -34,7 +43,7 @@ export function heatPumpKw(year: ArrayLike<number>, lossKw: number, capacityKw: 
   }
   const coveredBy = (kw: number) => {
     let c = 0;
-    for (let h = 0; h < year.length; h++) c += Math.min(year[h] + lossKw, kw);
+    for (let h = 0; h < year.length; h++) c += Math.min(year[h] + lossKw, kw, capAt ? capAt[h] : kw);
     return c;
   };
   const kw = Math.min(capacityKw, hpShare * peak);

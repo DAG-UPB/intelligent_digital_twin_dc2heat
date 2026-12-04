@@ -517,11 +517,12 @@ function run(strategy: Strategy, s: OpSeries, p: OpPlant, dt: number, obj: Objec
 /**
  * The page's price defaults, in step with the heat network's economics (district/networkCost.ts DEFAULT_PARAMS, its
  * sources; operation.test.ts checks it): its electricity, 179 €/MWh for industry (BDEW), is the synthetic year's mean
- * spot (0.080 €/kWh) plus these fees and levies; its peak boiler's heat, gas 60 €/MWh and CO₂ 60 €/t burnt at 95 %,
- * costs 0.076 €/kWh. Before, 0.14 and 0.11: electricity about a third dearer than the network's, the backup half again.
+ * spot (0.080 €/kWh) plus these fees and levies; its peak boiler's heat, gas 60 €/MWh by Hs (× 1.11 per MWh by Hi)
+ * and CO₂ 60 €/t burnt at 95 % (by Hi), costs 0.083 €/kWh. Before, 0.14 and 0.11: electricity about a third dearer
+ * than the network's, the backup half again.
  */
 export const FEES_EUR_KWH = 0.1;
-export const BACKUP_EUR_KWH = 0.076;
+export const BACKUP_EUR_KWH = 0.083;
 
 /**
  * A synthetic day-ahead electricity price, €/kWh (a stand-in: no market data in the app), shaped like the German

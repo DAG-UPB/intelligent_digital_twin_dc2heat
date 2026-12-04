@@ -15,12 +15,16 @@ export interface SupplyCurve {
 export const DESIGN_OUTDOOR = -12;
 export const HEATING_LIMIT = 15;
 
+/** The supply a network keeps in summer for the houses' hot water: their storage at ≥ 60 °C (DVGW W 551, legionella)
+ * through the house substation's exchanger. */
+export const HOT_WATER_SUPPLY = 65;
+
 /** The curve of a network designed for `supply`/`ret` °C when nobody set another: the design supply in winter, 15 K
- * lower in summer but at least 10 K above the return (hot water still made), never above the winter's. Heat
- * Matching's heating curve starts from it; the Site map's quick analysis and heat network run on it. */
+ * lower in summer but at least 10 K above the return and at least HOT_WATER_SUPPLY (hot water still made), never above
+ * the winter's. Heat Matching's heating curve starts from it; the Site map's quick analysis and heat network run on it. */
 export const defaultCurve = (supply: number, ret: number): SupplyCurve => ({
   winter: supply,
-  summer: Math.min(supply, Math.max(ret + 10, supply - 15)),
+  summer: Math.min(supply, Math.max(ret + 10, supply - 15, HOT_WATER_SUPPLY)),
   tDesign: DESIGN_OUTDOOR,
   tLimit: HEATING_LIMIT,
 });

@@ -28,12 +28,13 @@ import { defaultCurve, DESIGN_OUTDOOR, HEATING_LIMIT } from "../../lib/networkTe
 import { useSnapshotDetail } from "../../lib/live";
 import { readJson, writeJson } from "../../lib/storage";
 import { Dialog } from "../../ui/Dialog";
+import { Field } from "../../ui/Field";
 import { InfoMark } from "../../ui/InfoMark";
 import { Kpi } from "../../ui/Kpi";
 import { Segmented } from "../../ui/Segmented";
 import { buildingsOf, planNetwork, type HeatNetwork as Network, type NetworkInput } from "./network";
 import NetworkCosts from "./NetworkCosts";
-import { capacityOnCurve, copLabel, DEFAULT_PARAMS, hourAt, networkEconomics, networkHours, wholeYears, type NetworkParams } from "./networkCost";
+import { capacityHours, copLabel, DEFAULT_PARAMS, hourAt, networkEconomics, networkHours, wholeYears, type NetworkParams } from "./networkCost";
 import { DayPair, FigureLegend, MonthBars, YearFlow } from "./networkFigures";
 import NetworkTime from "./NetworkTime";
 import MapTime from "./MapTime";
@@ -43,6 +44,7 @@ import { wasteKw } from "./siteEdits";
 import { creditOf } from "./waermeatlas";
 import { useNetworkData } from "./useNetworkData";
 import { useNetworkLayer } from "./useNetworkLayer";
+import { BUILT_IN, setWeatherYear, useWeatherYear, weatherFromFile } from "./weatherYear";
 
 const PARAMS_KEY = "site-network"; // the user's assumptions, in this browser
 const stationKey = () => `site-network-station:${DATASET}`; // a station moved by hand, per data center
@@ -77,6 +79,14 @@ export default function HeatNetwork({
   const [params, setParamsState] = useState<NetworkParams>(() => wholeYears({ ...DEFAULT_PARAMS, ...readJson<Partial<NetworkParams>>(PARAMS_KEY, {}) }));
   const [panel, setPanel] = useState<"details" | "costs" | null>(null); // the bigger panel open over the page
   const [hour, setHour] = useState<number | null>(null); // the hour shown (null: the coldest day's evening)
+  const weather = useWeatherYear(); // the year every hour is computed on (weatherYear.ts)
+  const [weatherError, setWeatherError] = useState<string | null>(null);
+  const readWeather = (file: File) =>
+    void file.text().then((text) => {
+      const w = weatherFromFile(file.name, text);
+      setWeatherError(typeof w === "string" ? w : null);
+      if (typeof w !== "string") setWeatherYear(w);
+    });
   const setStation = (s: { lat: number; lon: number } | null) => {
     setStationState(s);
     writeJson(stationKey(), s);
@@ -92,15 +102,18 @@ export default function HeatNetwork({
   const placed = station ?? inputs?.network_station ?? null; // moved by hand here, else as the site keeps it
   const plan = useMemo(() => {
     if (!planned || !streets || !inputs || !src || !heatLines) return null;
+    void weather; // computed on the chosen weather: weatherYear.ts keeps it, the sinks' years read it
     const t0 = performance.now();
     const hot = inputs.sinks.length ? hottestIncluded(demandEntries(inputs)) : null;
-    const capacityKw = capacityOnCurve(src, hot?.supplyTemp ?? 70, hot?.returnTemp ?? 40);
+    const capacityAt = capacityHours(src, hot?.supplyTemp ?? 70, hot?.returnTemp ?? 40, { sourceDtK: params.sourceDtK, carnotPct: params.carnotPct });
+    const capacityKw = Math.max(0, ...capacityAt);
     const buildings = buildingsOf(inputs);
     const input: NetworkInput = {
       streets: streets.ways,
       source: { lat: src.lat, lon: src.lon, outline: inputs.building?.outline },
       buildings,
       capacityKw,
+      capacityAt,
       station: placed,
       minDensity: params.minDensity,
       reachM: params.reachM > 0 ? params.reachM : Infinity,
@@ -130,6 +143,9 @@ export default function HeatNetwork({
     params.fullPeak,
     params.useAll,
     params.densityPullPct,
+    params.sourceDtK,
+    params.carnotPct,
+    weather,
   ]);
   const net = plan?.net;
   const econ = useMemo(() => (inputs && net && !net.problem && net.chosen.length ? networkEconomics(inputs, net, params) : null), [inputs, net, params]);
@@ -356,6 +372,38 @@ export default function HeatNetwork({
           { id: "all", label: "All the data center's heat" },
         ]}
       />
+      <div className="net__weather">
+        <Field label="Weather">
+          <select className="field field--sm" value={weather.id} onChange={(e) => setWeatherYear(BUILT_IN.find((w) => w.id === e.target.value) ?? weather)}>
+            {BUILT_IN.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.label}
+              </option>
+            ))}
+            {!BUILT_IN.includes(weather) && <option value={weather.id}>{`File: ${weather.label}`}</option>}
+          </select>
+        </Field>
+        <label className="btn btn--sm net__weather-file">
+          Own year…
+          <input
+            type="file"
+            accept=".csv,.txt"
+            aria-label="Weather file"
+            hidden
+            onChange={(e) => {
+              if (e.target.files?.[0]) readWeather(e.target.files[0]);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <InfoMark
+          term="the weather"
+          mark="?"
+          hover
+          text={"The outdoor temperature, hour by hour, that the buildings' demand, the network's supply temperature and the quick analysis run on. Frankfurt 2024 and 2025 are measured (Deutscher Wetterdienst, station 01420 Frankfurt/Main airport, CC BY 4.0); the typical year is synthetic and mild. Own year: a CSV with one temperature (°C) per hour from 1 January 00:00 UTC, the last number on each line counts (8760 lines, 8784 in a leap year). It stays in this browser."}
+        />
+      </div>
+      {weatherError && <div className="site__hint net__problem">{weatherError}</div>}
       {busy && <div className="site__hint">{busy}</div>}
       {error && <div className="site__hint net__problem">{error}</div>}
       {noStreets && box && (
@@ -476,7 +524,8 @@ export default function HeatNetwork({
               </dd>
               <dt>The heat pump</dt>
               <dd>
-                Heat Matching&apos;s formulas: COP = 0,5 × Carnot between the data center&apos;s water and the network&apos;s supply
+                {`Heat Matching's formulas: COP = ${fmt(params.carnotPct / 100, 2)} × Carnot between the data center's water and the network's supply`}
+                {src ? ` (the water at its mean in the heat pump: ${fmt(src.temp_c - params.sourceDtK / 2)} °C, ${fmt(src.temp_c)} °C cooled by ${fmt(params.sourceDtK)} K)` : ""}
                 {econ
                   ? ` (hour by hour on a heating curve: ${fmt(econ.supplyC)} °C at ${fmt(DESIGN_OUTDOOR)} °C outside and below, ${fmt(defaultCurve(econ.supplyC, econ.returnC).summer)} °C at ${fmt(HEATING_LIMIT)} °C and above, Heat Matching's defaults; ${econ.cop > 0 ? `${copLabel(econ.cop)}, the year's heat ÷ its electricity` : copLabel(0)})`
                   : ""}; the data center&apos;s heat is the heat used (the Data center card&apos;s): all of it reaches the heat pump, less the transmission line&apos;s loss.
@@ -576,7 +625,7 @@ export default function HeatNetwork({
                   label="Cost of heat"
                   value={fmt(econ.lcoh)}
                   unit="€/MWh"
-                  sub={`levelised, year 1's (rising ${fmt(params.escalationPct, 1)} % a year): the heat price at which it just pays${econ.gap && !econ.bewWhy ? " without the BEW aid" : ""}; sold at ${fmt(params.heatPrice)} €/MWh`}
+                  sub={`levelised, year 1's (rising ${fmt(params.escalationPct, 1)} % a year): the heat price at which it just pays${econ.gap && !econ.bewWhy ? " without the BEW aid" : ""}; sold at ${fmt(params.heatPrice)} €/MWh; ${fmt(econ.lcohFlat)} €/MWh as a flat cost of heat`}
                 />
               </div>
               <div className="site__buttons" data-no-export>
@@ -648,7 +697,8 @@ export default function HeatNetwork({
             </section>
           </div>
           <div className="site__hint">
-            Streets: {streets?.from}. A fast estimate on the typical year, hour by hour; drag the HP station on the map to move it.
+            Streets: {streets?.from}
+            {`. A fast estimate on the weather year (${weather.label}), hour by hour; drag the HP station on the map to move it.`}
           </div>
         </Dialog>
       )}

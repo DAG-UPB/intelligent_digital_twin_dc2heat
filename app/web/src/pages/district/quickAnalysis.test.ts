@@ -168,7 +168,7 @@ test("the network's supply follows the heating curve over the typical year: a se
   const sup = yearSupply(70, 40);
   expect(sup).toHaveLength(HOURS);
   expect(Math.max(...sup)).toBeLessThanOrEqual(70);
-  expect(Math.min(...sup)).toBe(55); // summer: 15 K under the design supply
+  expect(Math.min(...sup)).toBe(65); // summer: 15 K under the design supply, but 65 °C for the hot water (DVGW W 551)
   expect(sup[0]).toBeGreaterThan(sup[24 * 190]); // January above July
   // the ceiling: the largest hour of q × COP/(COP − 1), where the supply is highest (the coldest hour)
   const top = Math.max(...sup);

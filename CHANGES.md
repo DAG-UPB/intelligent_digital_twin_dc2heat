@@ -3,6 +3,54 @@
 Newest first, one entry per change: the date, who (person · agent), the area, what changed and why, the files, the
 checks run (and what could not be checked), what stays open. Keep it short; the details are in the code and the docs.
 
+## 2026-12-04 · owner · Claude · Site map: measured weather years (DWD Frankfurt 2024, 2025) and an own year from a file
+
+- The Heat distribution card has a Weather picker: Frankfurt 2025 (default), Frankfurt 2024, the synthetic typical year,
+  or "Own year…" (a CSV, one °C per hour from 1 January 00:00 UTC, the last number on each line; 8784 hours: 29 February
+  dropped). Kept in this browser (localStorage `site-weather`). The sinks' profiles, design day, heating curve, quick
+  analysis, tooltips and the hour view all run on it (`pages/district/weatherYear.ts`; caches keyed by the weather).
+- Data: DWD Climate Data Center, station 01420 Frankfurt/Main (airport), hourly air temperature, CC BY 4.0, converted by
+  `scripts/dwd_weather.py` into `pages/district/frankfurtDwd.json` (8760 h each; 2024: mean 12.3 °C, min −9.6 °C;
+  2025: 11.8 °C, −8.0 °C; the typical year's coldest hour −3 °C).
+- Case 1 (examples): typical year 135 buildings, NPV +1.01 M€, no funding gap; Frankfurt 2025 123 buildings, boiler
+  5.8 MW (was 3.5), 135 €/MWh, a funding gap of 1.26 M€ that BEW Modul 2 fills (NPV 0 after aid); Frankfurt 2024 122
+  buildings, gap 1.59 M€.
+- Checks: vitest 740 (new weatherYear.test.ts; the calibrated network and tooltip tests pinned to the typical year),
+  typecheck, lint; e2e network (coldest evening now 22 November), german, district, smoke on 7612; the "of 150" check
+  fails on the uncommitted site.json's 149 sinks, as before.
+
+## 2026-12-04 · owner · Claude · Site map: the heat network's economics repaired after the formula audit
+
+- An audit (formulas and assumptions against their sources, recomputed in Python) found the arithmetic exact but rules,
+  sources and conventions wrong or doubtful. Repaired:
+  - BEW 4.2.1: at most 10 % of the heat from gas or oil boilers (not CHP) was missing; checked now (text read on
+    foerderdatenbank.de). The plan's default share from the heat pump 75 → 90 %, so the default plan can be funded.
+  - The planner's share check counted the coldest hour's ceiling every hour (planned 75.6 %, economics 74.4 %): now
+    each hour's (`capacityHours`, `NetworkInput.capacityAt`, `heatPumpKw(capAt)`).
+  - COP at the data center water's mean in the heat pump (inlet − ΔT/2), Carnot share 57 % (KWW Tab 26), a new
+    setting: seasonal COP ~3.7 (DEA 3.6, KWW 3.9; was 4.1 at the inlet). Heat Matching and the quick analysis keep 50 %
+    at the inlet.
+  - Summer supply at least 65 °C for hot water (DVGW W 551; was 55) in `defaultCurve`: Heat Matching's default curve too.
+  - Peak boiler: KWW Tab 20's cost curve 920·P^0.699 (was 100 €/kW) and its O&M (2 %/a + 2 €/MWh, was none).
+  - Gas priced by Hs (× 1.11 on the Hi gas the boiler's efficiency gives); Operation's backup 0.076 → 0.083 €/kWh.
+  - The pipes' losses no longer fall with the demand; network pumps live 40 years (KWW Tab 39, was 20); planning
+    18 % on top (DEA's 15 % of the total).
+  - CO₂: grid 0.344 kg/kWh (UBA 2025, was 0.38 for 2023), the boiler 95 % as in the economics (was 90 %): app-wide.
+  - Labels: the 5 % discount rate is the operator's nominal one (KWW's 5 % is real, ~7.1 % nominal); the gas price is
+    an estimate (the Frankfurt study has 80, not 60); the flat cost of heat shown beside year 1's; the funding gap is
+    the network's own (no counterfactual); the share is the heat pump's, not the data center's; the residual names
+    the pumps and the boiler; the boiler is no backup, the typical year mild; German “Dynamische Amortisation”,
+    “Gestehungskosten”.
+  Files: `networkCost.ts` (+test), `network.ts`, `hpSizing.ts`, `HeatNetwork.tsx`, `NetworkCosts.tsx`,
+  `lib/networkTemps.ts`, `lib/partKpis.ts`, `twin/operation.ts`, their tests, `i18n.de.ts`.
+- Case 1 (the example's site.json as on disk, 149 sinks): 145 → 135 buildings, NPV +2.54 → +1.01 M€, break-even
+  year 19 → 20, cost of heat 121 → 126 €/MWh (147 flat), BEW possible (no gap: Modul 1 only).
+- Checked: vitest 736, typecheck, lint; e2e smoke + network on 7612 (examples), the costs dialog in English and
+  German without English left. Open: `network.spec.ts` expects 150 sinks (the uncommitted site.json has 149); a real
+  weather year (TRY: the typical year's coldest hour is about −3 °C, so the boiler share is low); the pipes' loss
+  table (DN 250/300 above KWW); the simultaneity coefficients (Winter et al.) unverified; `docs/concepts/heat-network.md`
+  still has the old assumptions and figures.
+
 ## 2026-12-04 · owner · Claude · Site map: the heat distribution's dialogs as HTML reports
 
 - “Export as HTML” in *Costs and assumptions…* and in *Details…* saves the dialog as one standalone HTML file

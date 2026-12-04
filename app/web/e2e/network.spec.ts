@@ -140,11 +140,11 @@ test("heat distribution: the hour on the map and in the figures, the heat sinks 
   await expect(details).not.toContainText("passes 90 %");
   await expect(details.getByRole("img", { name: /^The year: / })).not.toContainText("lost in the exchanger");
 
-  // the hour: a winter evening first (the boiler on, the water fast), then a summer noon (the boiler off, slow water)
+  // the hour: the coldest evening first (the boiler on, the water fast), then a summer noon (the boiler off, slow water)
   const hour = details.getByLabel("The hour shown");
   const head = hour.locator(".net__hour-head b");
   const figure = async (name: string) => (await hour.locator(".net__hour-grid > div", { hasText: name }).locator("dd").first().innerText()).trim();
-  await expect(head).toHaveText(/Jan, 18:00/);
+  await expect(head).toHaveText(/Nov, 18:00/); // the coldest day of the default weather, Frankfurt 2025 (DWD): 22 November
   expect(await figure("Peak boiler")).not.toBe("off");
   const winterDemand = await figure("Demand");
   const fastest = () => page.evaluate(() => Math.max(...[...document.querySelectorAll<SVGElement>("path.net__flow")].map((p) => Number(p.dataset.v))));

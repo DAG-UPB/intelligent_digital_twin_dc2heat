@@ -23,11 +23,11 @@ test("districtKpis: demand covered, energy used and the CO₂ saved against gas,
 });
 
 test("co2SavedT: gas saved minus the heat pump's grid electricity", () => {
-  expect(co2SavedT(900, 0)).toBeCloseTo(201, 6); // 900 MWh of heat: 1000 MWh of gas at 90 %, 0.201 t each
-  expect(co2SavedT(900, 100)).toBeCloseTo(201 - 38, 6);
+  expect(co2SavedT(950, 0)).toBeCloseTo(201, 6); // 950 MWh of heat: 1000 MWh of gas at 95 %, 0.201 t each
+  expect(co2SavedT(950, 100)).toBeCloseTo(201 - 34.4, 6); // 100 MWh of grid power at 0.344 t
 });
 
 // 1b-10: the quick analysis's "?" texts wrote the factors raw ("0.201", "0.38"): not as the rest of the page (fmt)
 test("the CO₂ factors in short for the quick analysis's \"?\" texts, through fmt", () => {
-  expect(co2Short()).toBe("CO₂ 0,201 kg/kWh gas at 90 %, grid 0,38 kg/kWh in every hour");
+  expect(co2Short()).toBe("CO₂ 0,201 kg/kWh gas at 95 %, grid 0,344 kg/kWh in every hour");
 });

@@ -16,8 +16,8 @@ export interface KpiLine {
 /** CO₂ of the heat a gas boiler would have made, and of the grid electricity the heat pump draws (Germany). */
 export const CO2 = {
   gas: 0.201, // kg CO₂ per kWh of natural gas burnt (UBA, CO₂-Emissionsfaktoren für fossile Brennstoffe, 2022)
-  boiler: 0.9, // a gas boiler's seasonal efficiency: the gas per kWh of heat is 1 / 0.9
-  grid: 0.38, // kg CO₂ per kWh of German grid electricity (UBA, Strommix 2023: about 380 g/kWh)
+  boiler: 0.95, // a gas boiler's efficiency by the gas's net calorific value (KWW Tab 20, the heat network's peak boiler): the gas per kWh of heat is 1 / 0.95
+  grid: 0.344, // kg CO₂ per kWh of German grid electricity (UBA, Strommix 2025, an estimate: 344 g/kWh; 2024 353, 2023 379)
 };
 // ponytail: fixed factors; a year's or a site's own (a green tariff, the local grid) would go here as settings
 
@@ -83,10 +83,10 @@ export function districtKpis(n: (v: string) => string = (v) => v): PartKpis {
 /** The factors "CO₂ saved" is counted with (Heat Matching, the quick analysis), in words, to show beside it (the numbers
  * through the page's format); Operation counts the grid's CO₂ by the hour (pages/twin/operation.ts). */
 export const co2Basis = () =>
-  `gas ${fmt(CO2.gas, 3)} kg CO₂ per kWh in a boiler of ${fmt(CO2.boiler * 100)} %, grid electricity ${fmt(CO2.grid, 2)} kg per kWh (Germany's mix, the same in every hour and every year; Operation counts the grid's CO₂ hour by hour, so its tonnes differ)`;
+  `gas ${fmt(CO2.gas, 3)} kg CO₂ per kWh in a boiler of ${fmt(CO2.boiler * 100)} %, grid electricity ${fmt(CO2.grid, 3)} kg per kWh (Germany's mix, the same in every hour and every year; Operation counts the grid's CO₂ hour by hour, so its tonnes differ)`;
 
 /** The factors in short, for the quick analysis's "?" texts: "CO₂ 0,201 kg/kWh gas at 90 %, grid 0,38 kg/kWh in every hour". */
-export const co2Short = () => `CO₂ ${fmt(CO2.gas, 3)} kg/kWh gas at ${fmt(CO2.boiler * 100)} %, grid ${fmt(CO2.grid, 2)} kg/kWh in every hour`;
+export const co2Short = () => `CO₂ ${fmt(CO2.gas, 3)} kg/kWh gas at ${fmt(CO2.boiler * 100)} %, grid ${fmt(CO2.grid, 3)} kg/kWh in every hour`;
 
 /** The CO₂ saved against gas, in t, from the heat delivered and the heat pump's electricity, in MWh (as "CO₂ saved"). */
 export const co2SavedT = (deliveredMwh: number, hpElecMwh: number) => (deliveredMwh * CO2.gas) / CO2.boiler - hpElecMwh * CO2.grid;

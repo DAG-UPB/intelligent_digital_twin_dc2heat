@@ -22,7 +22,14 @@ export function generateWeather(times: number[], mean: number, season: number, d
  * is read where ; or tabs separate), one per hour from the period's start; fewer than `n`: repeated, more: cut. Null when it has none.
  */
 export function parseWeatherCsv(text: string, n: number): number[] | null {
-  const values = text
+  const values = weatherValues(text);
+  if (!values.length || n <= 0) return null;
+  return Array.from({ length: n }, (_, i) => values[i % values.length]);
+}
+
+/** Every line's last number, in order (parseWeatherCsv; the Site map's weather file, pages/district/weatherYear.ts). */
+export function weatherValues(text: string): number[] {
+  return text
     .split(/\r?\n/)
     // separated by ; or tabs (a German spreadsheet: the comma is the decimal mark), else by commas or spaces
     .map((line) =>
@@ -35,6 +42,4 @@ export function parseWeatherCsv(text: string, n: number): number[] | null {
     )
     .map((x) => (x === undefined ? NaN : Number(x)))
     .filter((x) => Number.isFinite(x));
-  if (!values.length || n <= 0) return null;
-  return Array.from({ length: n }, (_, i) => values[i % values.length]);
 }

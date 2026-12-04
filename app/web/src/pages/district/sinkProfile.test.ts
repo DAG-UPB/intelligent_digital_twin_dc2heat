@@ -2,6 +2,9 @@ import { expect, test } from "vitest";
 import { DEFAULT_DISTRICT, demandEntries } from "../../lib/demand";
 import { bubbleKw, daySvg, daysOf, monthsOf, monthsSvg, profileHtml, sinkFigures, sinkLine } from "./sinkProfile";
 import { withSink } from "./siteEdits";
+import { BUILT_IN, setWeatherYear } from "./weatherYear";
+
+setWeatherYear(BUILT_IN.find((w) => w.id === "typical")!); // the figures below are the synthetic year's
 
 const sink = (profile?: string) => ({ id: "a", name: "A", settings: { ...DEFAULT_DISTRICT, houses: 1, kwhPerHouse: 120000, profile } });
 

@@ -4,12 +4,12 @@
  * switched on as on Heat Matching, the heat pump sized as the heat network's (hpSizing.ts: at most what the data center's
  * heat allows, under it by the sinks' demand)): the heat recovered, the demand covered, the CO₂ saved against gas (lib/partKpis.ts)
  * and the electricity needed. Each sink's demand is its own profile (lib/profilePresets.ts sinkParts, as its tooltip),
- * on the typical Frankfurt year's weather. With a second source (a waste heat source of the Plattform für Abwärme,
+ * on the Site map's weather (weatherYear.ts: a measured Frankfurt year by default). With a second source (a waste heat source of the Plattform für Abwärme,
  * pfa.ts sourceYear) the data center goes first and that source covers what it leaves, hour by hour, through the same
  * formulas (direct when hot enough, else its own heat pump, as large as its heat allows, no tank of its own). Pure.
  */
 import type { Site } from "../../api";
-import { annualMwh, combineDemand, demandEntries, syntheticOutdoor, type DistrictSettings } from "../../lib/demand";
+import { annualMwh, combineDemand, demandEntries, type DistrictSettings } from "../../lib/demand";
 import { DEFAULT_OPTIONS, matchHeat, type MatchOptions } from "../../lib/matching";
 import { defaultCurve, DESIGN_OUTDOOR, supplySeries } from "../../lib/networkTemps";
 import { HOURS_PER_YEAR } from "../../lib/constants";
@@ -19,6 +19,7 @@ import { sinkParts } from "../../lib/profilePresets";
 import { asPartsOn, recoveryOf } from "../heat/parts";
 import type { MatchingSetup } from "../twin/matchingSetup";
 import { heatPumpKw, stationCapacity } from "./hpSizing";
+import { outdoorAt, weatherYear } from "./weatherYear";
 
 const Y0 = Date.UTC(2025, 0, 1) / 1000; // the typical year (as the sinks' tooltips, sinkProfile.ts)
 export const HOURS = HOURS_PER_YEAR;
@@ -69,11 +70,11 @@ export function toTypicalYear(times: number[], values: number[]): { kw: number[]
 const shapes = new Map<string, number[]>();
 function shapeOf(p: ProfilePart): number[] {
   const one = { ...p, label: "", share: 1 };
-  const key = JSON.stringify(one);
+  const key = weatherYear().id + JSON.stringify(one);
   let kw = shapes.get(key);
   if (!kw) {
     if (shapes.size > 200) shapes.clear(); // ponytail: a crude bound; an LRU if many custom-drawn sinks show up
-    const g = generate({ total: 1, unit: "MWh", per: "year", perUnit: false, units: 1, parts: [one] }, Y0, Y0 + HOURS * 3600, 1, syntheticOutdoor);
+    const g = generate({ total: 1, unit: "MWh", per: "year", perUnit: false, units: 1, parts: [one] }, Y0, Y0 + HOURS * 3600, 1, outdoorAt);
     kw = g.kw.map((x) => x * 1000); // MW -> kW
     shapes.set(key, kw);
   }
@@ -100,7 +101,7 @@ export function sinkKw(s: DistrictSettings): number[] {
 const designs = new Map<string, number>();
 function designOf(p: ProfilePart): number {
   const one = { ...p, label: "", share: 1 };
-  const key = JSON.stringify(one);
+  const key = weatherYear().id + JSON.stringify(one);
   let kw = designs.get(key);
   if (kw === undefined) {
     if (designs.size > 200) designs.clear(); // as shapes
@@ -132,9 +133,9 @@ export function designKw(s: DistrictSettings): number {
  * center card's "heat used", a recovery HEX's output), not the heat ahead of it. */
 export const RECOVERED = { hexEff: 1, eta: 1 } as const;
 
-let outdoor: number[] | null = null;
-/** The typical year's outdoor temperature, hourly: the weather the sinks' profiles are drawn on. */
-export const yearOutdoor = () => (outdoor ??= syntheticOutdoor(YEAR_TIMES));
+let outdoor: { id: string; temps: number[] } | null = null;
+/** The year's outdoor temperature, hourly: the weather the sinks' profiles are drawn on (weatherYear.ts). */
+export const yearOutdoor = () => (outdoor?.id === weatherYear().id ? outdoor : (outdoor = { id: weatherYear().id, temps: outdoorAt(YEAR_TIMES) })).temps;
 
 /** The network's supply over the typical year (°C per hour) for sinks that need `supplyC`/`returnC`: on Heat
  * Matching's heating curve at its defaults (lib/networkTemps.ts defaultCurve: the design supply at −12 °C outside and

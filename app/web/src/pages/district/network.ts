@@ -27,6 +27,7 @@ import { fmt } from "../../lib/format";
 import { contains, type Line, type Ring } from "./osm";
 import { DC_SHARE, heatPumpKw, HP_SHARE } from "./hpSizing";
 import { designKw, HOURS, sinkKw } from "./quickAnalysis";
+import { weatherYear } from "./weatherYear";
 import { distanceM } from "./siteEdits";
 
 /** A building the network can supply. */
@@ -44,7 +45,8 @@ export interface NetworkInput {
   streets: StreetWay[]; // sidewalks and crossings are left out
   source: { lat: number; lon: number; outline?: Ring | null }; // the data center (its building's outline)
   buildings: NetworkBuilding[];
-  capacityKw: number; // the heat pump's heat the data center's heat allows (× COP/(COP−1))
+  capacityKw: number; // the heat pump's heat the data center's heat allows (× COP/(COP−1)), in its largest hour
+  capacityAt?: ArrayLike<number>; // the same hour by hour (the COP on the heating curve; networkCost.ts capacityHours): the share checks count each hour's, not the largest hour's everywhere
   station?: { lat: number; lon: number } | null; // the heat-pump station where the caller puts it (moved onto the nearest street)
   minDensity?: number; // MWh a year per m of pipe a branch must carry, else it is cut (default 0: none)
   hpShare?: number; // the heat pump's size as a share of the network's peak hour (larger if minDcShare needs it), at most capacityKw (default HP_SHARE)
@@ -197,7 +199,7 @@ export function streetBox(points: { lat: number; lon: number }[], marginM = 150)
 const kwCache = new Map<string, Float64Array>();
 /** One sink's demand over the typical year, kW per hour (quickAnalysis.ts sinkKw), cached. Read only. */
 export function buildingKw(s: DistrictSettings): Float64Array {
-  const key = JSON.stringify(s);
+  const key = weatherYear().id + JSON.stringify(s); // the weather shapes it (quickAnalysis.ts sinkKw)
   let kw = kwCache.get(key);
   if (!kw) {
     if (kwCache.size > 2000) kwCache.clear(); // ponytail: a crude bound, as quickAnalysis's shapes; an LRU if it matters
@@ -346,6 +348,10 @@ export function planNetwork(input: NetworkInput): HeatNetwork {
   const minDcShare = input.minDcShare ?? DC_SHARE;
   const fullPeak = !!input.fullPeak;
   const pull = input.heatLines?.length ? Math.max(0, input.densityPull ?? DENSITY_PULL) : 0;
+  // what the data center's heat allows in each hour, and in its least hour (below it every hour is covered)
+  const capAt = input.capacityAt ?? new Float64Array(YEAR_H).fill(capacityKw);
+  let capMin = capacityKw;
+  for (let h = 0; h < YEAR_H; h++) if (capAt[h] < capMin) capMin = capAt[h];
 
   // metres east and north of the data center, flat at a district's scale: for the nearest points (lengths are distanceM's)
   const kx = M_PER_DEG * Math.cos((source.lat * Math.PI) / 180);
@@ -613,15 +619,16 @@ export function planNetwork(input: NetworkInput): HeatNetwork {
     /** Whether the heat pump the data center allows gives at least minDcShare of the year with building b too. */
     const enough = (b: number, m: number) => {
       const loss = (LOSS_W_PER_M * (m + extraM)) / 1000;
-      if (bound + top[b] + loss <= capacityKw) return true;
+      if (bound + top[b] + loss <= capMin) return true;
       const kw = profile[b];
       let covered = 0;
       let before = 0;
       for (let h = 0; h < YEAR_H; h++) {
+        const c = capAt[h];
         const v = year[h] + kw[h] + loss;
-        covered += v < capacityKw ? v : capacityKw;
+        covered += v < c ? v : c;
         const u = year[h] + loss;
-        before += u < capacityKw ? u : capacityKw;
+        before += u < c ? u : c;
       }
       // all the heat: the data center's heat it takes on top (the hours the heat pump still has room) against its own
       return useAll ? covered - before >= USE_ALL_MARGIN * kwh[b] : covered >= minDcShare * (yearKwh + kwh[b] + loss * YEAR_H);
@@ -630,9 +637,9 @@ export function planNetwork(input: NetworkInput): HeatNetwork {
      * weather) and the pipes' losses still fits the heat pump the data center allows. */
     const fits = (b: number, m: number) => {
       const loss = (LOSS_W_PER_M * (m + extraM)) / 1000;
-      if (bound + top[b] + loss <= capacityKw) return true;
+      if (bound + top[b] + loss <= capMin) return true;
       const kw = profile[b];
-      for (let h = 0; h < YEAR_H; h++) if (year[h] + kw[h] + loss > capacityKw) return false;
+      for (let h = 0; h < YEAR_H; h++) if (year[h] + kw[h] + loss > capAt[h]) return false;
       return true;
     };
     while (chosen.length < maxBuildings) {
@@ -674,7 +681,7 @@ export function planNetwork(input: NetworkInput): HeatNetwork {
       let covered = 0;
       for (let h = 0; h < YEAR_H; h++) {
         const v = year[h] + loss;
-        covered += v < capacityKw ? v : capacityKw;
+        covered += v < capAt[h] ? v : capAt[h];
       }
       return fullPeak || useAll || covered >= minDcShare * (yearKwh + loss * YEAR_H);
     };
@@ -1041,10 +1048,7 @@ export function planNetwork(input: NetworkInput): HeatNetwork {
   const made = chosen.reduce((a, b) => a + kwh[b], 0) + loss * YEAR_H;
   const coveredBy = (kw: number) => {
     let c = 0;
-    for (let h = 0; h < YEAR_H; h++) {
-      const v = year[h] + loss;
-      c += v < kw ? v : kw;
-    }
+    for (let h = 0; h < YEAR_H; h++) c += Math.min(year[h] + loss, kw, capAt[h]);
     return c;
   };
   // the heat pump: a share of the peak hour, larger where the data center's share of the year needs it (a flat load,
@@ -1057,7 +1061,7 @@ export function planNetwork(input: NetworkInput): HeatNetwork {
       ? Math.min(capacityKw, Math.max(peakKw, yearPeakKw + loss))
       : useAll
         ? Math.min(capacityKw, yearPeakKw)
-        : heatPumpKw(year, loss, capacityKw, hpShare, minDcShare);
+        : heatPumpKw(year, loss, capacityKw, hpShare, minDcShare, capAt);
   const covered = coveredBy(hpKw);
   const annual = A[station];
   // the distribution pipe's streets: their heat line density, weighted by its metres under each

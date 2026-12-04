@@ -4,13 +4,16 @@
 import { describe, expect, test } from "vitest";
 import type { HeatPoint, Site } from "../../api";
 import { buildingsOf, planNetwork, simultaneity } from "./network";
-import { bewOperatingEurPerMwh, capacityOnCurve, copLabel, DEFAULT_PARAMS, heatYear, hourAt, networkEconomics, networkHours, PARAMS, pipeDn, pipesOver, wholeYears, type NetworkParams } from "./networkCost";
+import { bewOperatingEurPerMwh, capacityHours, capacityOnCurve, copLabel, DEFAULT_PARAMS, GAS_HS_PER_HI, heatYear, hourAt, networkEconomics, networkHours, PARAMS, pipeDn, pipesOver, wholeYears, type NetworkParams } from "./networkCost";
 import { stationCapacity } from "./hpSizing";
 import { demandEntries } from "../../lib/demand";
 import { translator } from "../../lib/i18n";
 import DE from "../../lib/i18n.de";
 import { CO2, co2Basis, co2Short } from "../../lib/partKpis";
 import { designKw, sinkKw, YEAR_TIMES, yearSupply } from "./quickAnalysis";
+import { BUILT_IN, setWeatherYear } from "./weatherYear";
+
+setWeatherYear(BUILT_IN.find((w) => w.id === "typical")!); // the figures below are the synthetic year's
 
 // metres east (x) and north (y) of 50° N, 8° E as [lat, lon]
 const M = 111_194.9;
@@ -47,7 +50,8 @@ function street(p: NetworkParams = DEFAULT_PARAMS) {
     streets: [{ kind: "road", line: [P(0, 0), P(420, 0)] }],
     source: site.source!,
     buildings: buildingsOf(site),
-    capacityKw: capacityOnCurve(site.source, 70, 40), // as the page: the ceiling on the heating curve
+    capacityKw: capacityOnCurve(site.source, 70, 40, p), // as the page: the ceiling on the heating curve, and each hour's
+    capacityAt: capacityHours(site.source, 70, 40, p),
     station: { lat: P(0, 0)[0], lon: P(0, 0)[1] },
     hpShare: p.hpSharePct / 100,
     minDcShare: p.dcSharePct / 100,
@@ -55,6 +59,10 @@ function street(p: NetworkParams = DEFAULT_PARAMS) {
   });
   return { site, net };
 }
+
+/** A design BEW can fund: a new network takes at most 10 % of its heat from a gas boiler (BEW 4.2.1), so the heat pump
+ * gives at least 90 % (the default; 75 % leaves the boiler 13 % on this street: no BEW). */
+const BEW_DESIGN: NetworkParams = { ...DEFAULT_PARAMS, dcSharePct: 90 };
 
 test("the cash flows: the NPV is their discounted sum, the break-even where the cumulative turns positive", () => {
   const { site, net } = street();
@@ -83,30 +91,30 @@ test("the cash flows: the NPV is their discounted sum, the break-even where the 
 });
 
 test("a higher heat price, a grant and a lower discount rate raise the NPV; no grant below 17 buildings and 101 dwellings", () => {
-  const { site, net } = street();
-  const npv = (p: Partial<NetworkParams>) => networkEconomics(site, net, { ...DEFAULT_PARAMS, ...p }).npv;
+  const { site, net } = street(BEW_DESIGN);
+  const npv = (p: Partial<NetworkParams>) => networkEconomics(site, net, { ...BEW_DESIGN, ...p }).npv;
   expect(npv({ heatPrice: 150 })).toBeGreaterThan(npv({ heatPrice: 130 }));
-  expect(npv({ bew: true })).toBeGreaterThan(npv({ bew: false }));
+  expect(npv({ bew: true, heatPrice: 100 })).toBeGreaterThan(npv({ bew: false, heatPrice: 100 })); // a funding gap at 100 €/MWh
   expect(npv({ discountPct: 3 })).toBeGreaterThan(npv({ discountPct: 7 }));
-  const off = networkEconomics(site, net, { ...DEFAULT_PARAMS, bew: false });
+  const off = networkEconomics(site, net, { ...BEW_DESIGN, bew: false });
   expect(off).toMatchObject({ grant: 0, bewWhy: "switched off", m4EurPerMwh: 0 });
   expect(off.invest).toBeCloseTo(off.capex, 6);
   // 4 houses of 200 MWh: 88 dwellings (10 of them are 220 dwellings: more than BEW's 100, so no longer refused)
   const few = { ...net, chosen: net.chosen.slice(0, 4) };
-  expect(networkEconomics(site, few, DEFAULT_PARAMS).bewWhy).toMatch(/only 4 buildings and 88 dwellings/);
-  expect(networkEconomics(site, { ...net, chosen: net.chosen.slice(0, 10) }, DEFAULT_PARAMS).bewWhy ?? "").not.toMatch(/buildings/);
+  expect(networkEconomics(site, few, BEW_DESIGN).bewWhy).toMatch(/only 4 buildings and 88 dwellings/);
+  expect(networkEconomics(site, { ...net, chosen: net.chosen.slice(0, 10) }, BEW_DESIGN).bewWhy ?? "").not.toMatch(/buildings/);
 });
 
 test("BEW aid is at most the funding gap: none when the network pays without it, else the NPV up to 0", () => {
-  const { site, net } = street();
-  const at = (heatPrice: number) => networkEconomics(site, net, { ...DEFAULT_PARAMS, heatPrice });
+  const { site, net } = street(BEW_DESIGN);
+  const at = (heatPrice: number) => networkEconomics(site, net, { ...BEW_DESIGN, heatPrice });
   const m1 = DEFAULT_PARAMS.studyEur / 2;
   const full = (e: ReturnType<typeof at>) => (e.lines.filter((l) => l.eligible).reduce((a, l) => a + l.eur, 0) * DEFAULT_PARAMS.bewPct) / 100;
   const rate = bewOperatingEurPerMwh(at(130).year.scop);
-  const pays = at(130); // it pays without BEW: Modul 1 only, no grant, no operating aid
+  const pays = at(160); // it pays without BEW: Modul 1 only, no grant, no operating aid
   expect(pays).toMatchObject({ gap: 0, grant: m1, m4EurPerMwh: 0 });
   expect(pays.npv).toBeGreaterThan(0);
-  expect(pays.lcoh).toBeLessThan(130);
+  expect(pays.lcoh).toBeLessThan(160);
   // K10: the investment grant (Modul 2) comes first, the operating aid (Modul 4) only for what of the gap is left
   // (it was the other way round: the operating aid used up first)
   const little = at(pays.lcoh - 4); // a small gap (4 €/MWh under the cost of heat): the Modul 2 grant alone closes it
@@ -131,9 +139,10 @@ test("BEW aid is at most the funding gap: none when the network pays without it,
   expect(short.npv).toBeLessThan(0);
 });
 
-test("the station is the plan's: half the peak hour, a peak boiler for the rest; the data center's share meets BEW's 75 %", () => {
-  const { site, net } = street();
-  const e = networkEconomics(site, net, DEFAULT_PARAMS);
+test("the station is the plan's: half the peak hour, a peak boiler for the rest; the data center's share meets the plan's 75 %", () => {
+  const at75 = { ...DEFAULT_PARAMS, dcSharePct: 75 }; // BEW's renewable share alone (the default, 90 %, keeps the boiler under 10 % too)
+  const { site, net } = street(at75);
+  const e = networkEconomics(site, net, at75);
   expect(e.hpKw).toBeCloseTo(net.hpKw, 6);
   expect(e.hpKw).toBeCloseTo(0.5 * net.yearPeakKw, 6); // within what the data center allows
   expect(e.hpKw).toBeLessThan(e.capacityKw);
@@ -141,7 +150,13 @@ test("the station is the plan's: half the peak hour, a peak boiler for the rest;
   expect(e.dcShare + e.boilerShare).toBeCloseTo(1, 6);
   expect(e.dcShare).toBeGreaterThan(0.8); // ~86 % from half the peak hour
   expect(Math.abs(e.dcShare - net.dcShare)).toBeLessThan(0.01); // the plan's estimate of the losses is close
-  expect(e.bewWhy).toBeNull();
+  // BEW 4.2.1: at most 10 % from a gas boiler; the heat pump's 75 % leaves it more (it said granted)
+  expect(e.boilerShare).toBeGreaterThan(0.1);
+  expect(e.bewWhy).toMatch(/^\d+,\d % of the heat from the gas boiler \(BEW: at most 10 % from gas or oil boilers\)$/);
+  const b = street(BEW_DESIGN);
+  const eb = networkEconomics(b.site, b.net, BEW_DESIGN);
+  expect(eb.boilerShare).toBeLessThanOrEqual(0.1);
+  expect(eb.bewWhy).toBeNull();
   // the old rule: the heat pump for the whole design peak, the boiler only for the hours above it
   const p = { ...DEFAULT_PARAMS, fullPeak: true };
   const full = street(p);
@@ -261,31 +276,31 @@ test("lives and the horizon count in whole years: a life of 12.5 years is renewe
 // K9: investment ÷ year 1's net, which holds the ten-year BEW operating aid: on this street 10.4 years at 80 €/MWh
 // (in fact 12.9), on Case 1 13.2 years at 130 €/MWh and 10.5 at 80
 test("the simple payback is the year the undiscounted flows have paid the investment back, not the investment ÷ year 1's net", () => {
-  const { site, net } = street();
+  const { site, net } = street(BEW_DESIGN);
   for (const heatPrice of [80, 110, 130]) {
-    const e = networkEconomics(site, net, { ...DEFAULT_PARAMS, heatPrice });
+    const e = networkEconomics(site, net, { ...BEW_DESIGN, heatPrice });
     // without what is left of the plant at the end
     const paid = (n: number) => e.flows.slice(1, n + 1).reduce((a, f) => a + f.net - f.residual, 0);
     const y = Math.ceil(e.payback!);
     expect(paid(y)).toBeGreaterThanOrEqual(e.invest - 1e-6);
     expect(paid(y - 1)).toBeLessThan(e.invest);
   }
-  const aided = networkEconomics(site, net, { ...DEFAULT_PARAMS, heatPrice: 80 });
+  const aided = networkEconomics(site, net, { ...BEW_DESIGN, heatPrice: 80 });
   expect(aided.flows[1].subsidy).toBeGreaterThan(0); // the operating aid, ten years only
   expect(aided.payback!).toBeGreaterThan(aided.invest / aided.flows[1].net + 0.5); // year 1 alone said less
-  expect(networkEconomics(site, net, { ...DEFAULT_PARAMS, heatPrice: 60 }).payback).toBeNull(); // never within the horizon (was 14.9 years)
+  expect(networkEconomics(site, net, { ...BEW_DESIGN, heatPrice: 60 }).payback).toBeNull(); // never within the horizon (was 14.9 years)
 });
 
 // K11: the dialog showed the rate (41.9 €/MWh on Case 1 with electricity at 100 €/MWh) where 26.75 is paid in year 1
 test("the operating aid paid: the rate, cut to 90 % of the heat pump's electricity cost where that is less", () => {
-  const { site, net } = street();
+  const { site, net } = street(BEW_DESIGN);
   // heat given away: a gap larger than all the aid, so the operating aid is paid in full (not cut to the gap's rest)
-  const e = networkEconomics(site, net, { ...DEFAULT_PARAMS, heatPrice: 0, elecPrice: 60 }); // cheap electricity: the cap binds
+  const e = networkEconomics(site, net, { ...BEW_DESIGN, heatPrice: 0, elecPrice: 60 }); // cheap electricity: the cap binds
   expect(e.m4EurPerMwh).toBeGreaterThan(0);
   expect(e.m4PaidEurPerMwh).toBeCloseTo(e.flows[1].subsidy / e.year.hpMwh, 9);
   expect(e.m4PaidEurPerMwh).toBeCloseTo((0.9 * e.year.hpElecMwh * 60) / e.year.hpMwh, 6);
   expect(e.m4PaidEurPerMwh).toBeLessThan(e.m4EurPerMwh);
-  const free = networkEconomics(site, net, { ...DEFAULT_PARAMS, heatPrice: 0, elecPrice: 400 }); // dear electricity: the rate in full
+  const free = networkEconomics(site, net, { ...BEW_DESIGN, heatPrice: 0, elecPrice: 400 }); // dear electricity: the rate in full
   expect(free.m4PaidEurPerMwh).toBeCloseTo(free.m4EurPerMwh, 9);
 });
 
@@ -315,10 +330,13 @@ test("pipes that carry more than the largest DN does are named for the costs dia
 test("the network's year runs on the heating curve: the seasonal COP is above the design COP and is the one shown", () => {
   const { site, net } = street();
   const e = networkEconomics(site, net, DEFAULT_PARAMS);
-  const design = stationCapacity(1500, 30, 70).cop;
-  expect(e.year.scop).toBeGreaterThan(design * 1.05); // was equal
+  const mean = 30 - DEFAULT_PARAMS.sourceDtK / 2; // the COP at the source's mean temperature: its water cooled 30 → 20 °C
+  const design = stationCapacity(1500, mean, 70, DEFAULT_PARAMS.carnotPct / 100).cop;
+  expect(e.year.scop).toBeGreaterThan(design * 1.03); // was equal
   expect(e.cop).toBeCloseTo(e.year.scop, 9); // "seasonal COP" on the card
-  expect(e.capacityKw).toBeLessThan(stationCapacity(1500, 30, 70).kw); // the ceiling at the coldest hour's supply (under 70 °C)
+  expect(e.capacityKw).toBeLessThan(stationCapacity(1500, mean, 70, DEFAULT_PARAMS.carnotPct / 100).kw); // the ceiling at the coldest hour's supply (under 70 °C)
+  // the audit (#6): at the warm inlet the seasonal COP was ~4.1 where DEA's waste-heat heat pump has ~3.6
+  expect(e.year.scop).toBeLessThan(heatYear(site, net.chosen, e.hpKw, e.year.hours.lossKw, 0, { ...DEFAULT_PARAMS, sourceDtK: 0 }).scop);
   expect(copLabel(e.cop)).toMatch(/^seasonal COP \d,\d$/);
 });
 
@@ -326,17 +344,17 @@ test("the network's year runs on the heating curve: the seasonal COP is above th
 test("labels: the nominal discount rate and the CO₂ factors read in German", () => {
   const de = translator(DE);
   const note = PARAMS.find((d) => d.key === "discountPct")!.note!;
-  expect(note).toMatch(/^a nominal rate: /);
-  expect(de(note)).toMatch(/^ein nominaler Zinssatz: /);
+  expect(note).toMatch(/^a nominal rate, the operator's: .*KWW uses 5 % real/);
+  expect(de(note)).toMatch(/^ein nominaler Zinssatz, der des Betreibers: /);
   const co2 = PARAMS.find((d) => d.key === "co2Price")!.note!;
   expect(co2).toContain(`${CO2.gas} t CO₂ per MWh of gas`);
   expect(de(co2)).toContain("t CO₂ je MWh Gas");
   expect(de(`Against gas heating, minus the heat pump's grid electricity: ${co2Basis()}. A car ~1,9 t a year (~12,500 km at ~150 g/km), a grown tree ~20 kg a year: rough figures.`)).toContain(
-    "der Wärmepumpe: Gas 0,201 kg CO₂ je kWh in einem Kessel mit 90 %",
+    "der Wärmepumpe: Gas 0,201 kg CO₂ je kWh in einem Kessel mit 95 %",
   );
   // Heat Matching and the quick analysis say their grid factor is flat, Operation's by the hour (audit P3)
   expect(de(co2Basis())).toBe(
-    "Gas 0,201 kg CO₂ je kWh in einem Kessel mit 90 %, Netzstrom 0,38 kg je kWh (deutscher Strommix, in jeder Stunde und jedem Jahr gleich; Betrieb rechnet den CO₂ des Netzes Stunde für Stunde, seine Tonnen weichen daher ab)",
+    "Gas 0,201 kg CO₂ je kWh in einem Kessel mit 95 %, Netzstrom 0,344 kg je kWh (deutscher Strommix, in jeder Stunde und jedem Jahr gleich; Betrieb rechnet den CO₂ des Netzes Stunde für Stunde, seine Tonnen weichen daher ab)",
   );
   const quickHm = `Heat Matching's year as it last ran (24.11.2026): its models, its period, its heat pump and storage, the same numbers as there (${co2Short()}; Operation counts the grid's CO₂ hour by hour, so its tonnes differ). The heat sinks on the map and their edits count under On the map.`;
   expect(quickHm).not.toContain("on Operation"); // it said "the same numbers as there and on Operation"
@@ -387,7 +405,7 @@ test("the grid connection is sized for the heat pump's largest hour of electrici
   const most = Math.max(...e.year.hours.hpElecKw);
   const grid = e.lines.find((l) => l.key === "grid")!;
   expect(grid.eur).toBeCloseTo(most * DEFAULT_PARAMS.gridEurPerKwEl, 6);
-  expect(most).toBeLessThan(e.hpKw / stationCapacity(1500, 30, 70).cop); // the design COP's: more than the year ever draws
+  expect(most).toBeLessThan(e.hpKw / stationCapacity(1500, 30 - DEFAULT_PARAMS.sourceDtK / 2, 70, DEFAULT_PARAMS.carnotPct / 100).cop); // the design COP's: more than the year ever draws
 });
 
 // 1b-7 (audit A2, A3): pipes, pumps and the peak boiler were sized on the typical year's largest hour (−3 °C), with
@@ -438,8 +456,28 @@ test("the grid connection fee has no value left at the end; the network pumps th
   const e = networkEconomics(site, net, DEFAULT_PARAMS);
   expect(e.lines.find((l) => l.key === "grid")!.asset).toBe("soft");
   expect(e.lines.find((l) => l.key === "pumps")!.asset).toBe("pumps");
-  const pipesOnly = (k: string) => networkEconomics(site, net, { ...DEFAULT_PARAMS, [k]: 0 }).flows[DEFAULT_PARAMS.years].residual;
-  // over 20 years the pumps (20 a) leave nothing; the grid fee nothing: the residual without them is the same
-  expect(pipesOnly("pumpsEurPerKw")).toBeCloseTo(e.flows[DEFAULT_PARAMS.years].residual, 6);
-  expect(pipesOnly("gridEurPerKwEl")).toBeCloseTo(e.flows[DEFAULT_PARAMS.years].residual, 6);
+  const without = (k: string) => networkEconomics(site, net, { ...DEFAULT_PARAMS, [k]: 0 }).flows[DEFAULT_PARAMS.years].residual;
+  // over 20 years the pumps (40 a, KWW Tab 39) leave half their price; the grid fee nothing
+  const pumps = e.lines.find((l) => l.key === "pumps")!.eur;
+  expect(e.flows[DEFAULT_PARAMS.years].residual - without("pumpsEurPerKw")).toBeCloseTo(pumps / 2, 6);
+  expect(without("gridEurPerKwEl")).toBeCloseTo(e.flows[DEFAULT_PARAMS.years].residual, 6);
+});
+
+// audit 2026-12-04: the plan's 75 % counted the coldest hour's ceiling every hour (75.6 % planned, 74.4 % in the
+// economics); the boiler had no O&M; gas was priced by Hi; the cost of heat only as year 1's rising price
+test("the plan's share holds in the hourly year; the boiler's O&M, gas billed by Hs, and the flat cost of heat", () => {
+  const { site, net } = street();
+  const e = networkEconomics(site, net, DEFAULT_PARAMS);
+  expect(e.dcShare).toBeGreaterThanOrEqual(DEFAULT_PARAMS.dcSharePct / 100 - 0.003); // the planner counts each hour's ceiling
+  const boiler = e.lines.find((l) => l.key === "boiler")!.eur;
+  expect(boiler).toBeCloseTo(DEFAULT_PARAMS.boilerA * e.boilerKw ** 0.699, 6); // KWW Tab 20's curve
+  const noOm = networkEconomics(site, net, { ...DEFAULT_PARAMS, boilerOmPct: 0, boilerOmVar: 0 });
+  expect(e.flows[1].om - noOm.flows[1].om).toBeCloseTo((boiler * DEFAULT_PARAMS.boilerOmPct) / 100 + e.year.boilerMwh * DEFAULT_PARAMS.boilerOmVar, 6);
+  const gasHi = e.year.boilerMwh / (DEFAULT_PARAMS.boilerEffPct / 100);
+  const cheap = networkEconomics(site, net, { ...DEFAULT_PARAMS, gasPrice: DEFAULT_PARAMS.gasPrice - 10 });
+  expect(e.flows[1].energy - cheap.flows[1].energy).toBeCloseTo(gasHi * GAS_HS_PER_HI * 10, 6);
+  // without a price rise the two costs of heat are one; with it, the flat one is above year 1's
+  const flat = networkEconomics(site, net, { ...DEFAULT_PARAMS, escalationPct: 0 });
+  expect(flat.lcohFlat).toBeCloseTo(flat.lcoh, 6);
+  expect(e.lcohFlat).toBeGreaterThan(e.lcoh);
 });

@@ -3,7 +3,7 @@ import { DEFAULT_OPTIONS, matchHeat } from "../../lib/matching";
 import type { ScenarioRun } from "./operation.worker";
 import { BACKUP_EUR_KWH, breakdown, COOLING, FEES_EUR_KWH, CHARGE_DT, chargeCop, coolingPerKwh, dailyMedian, defaultRc, rejectorWater, tankTau, wetBulb, type Rejection, hpLimit, hpMax, marketPrice, marketSeries, operate, operationJob, summaryOf, syntheticPrice, tankStep, tankTemp, type OpPlant, type OpSeries, type TankRc } from "./operation";
 import { CO2 } from "../../lib/partKpis";
-import { DEFAULT_PARAMS } from "../district/networkCost";
+import { DEFAULT_PARAMS, GAS_HS_PER_HI } from "../district/networkCost";
 
 const plant: OpPlant = { hpKw: 100, tauH: 0, tankKwh: 200, lossPctH: 0, backupPrice: 0.12, backupCo2: 0.22 };
 // two days: plenty of source heat, a flat demand, cheap nights and dear evenings
@@ -453,6 +453,6 @@ describe("the price defaults follow the heat network's (networkCost.ts)", () => 
     const mean = spot.reduce((a, b) => a + b) / spot.length;
     const p = DEFAULT_PARAMS;
     expect(mean + FEES_EUR_KWH).toBeCloseTo(p.elecPrice / 1000, 2);
-    expect(BACKUP_EUR_KWH).toBeCloseTo((p.gasPrice + CO2.gas * p.co2Price) / (p.boilerEffPct / 100) / 1000, 3);
+    expect(BACKUP_EUR_KWH).toBeCloseTo((p.gasPrice * GAS_HS_PER_HI + CO2.gas * p.co2Price) / (p.boilerEffPct / 100) / 1000, 3);
   });
 });

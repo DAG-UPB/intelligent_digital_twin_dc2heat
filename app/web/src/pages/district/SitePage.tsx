@@ -25,6 +25,7 @@ import { SideSplitter } from "../datacenter/structure/SideSplitter";
 import HeatNetwork from "./HeatNetwork";
 import PointEditor from "./PointEditor";
 import { sinkFigures } from "./sinkProfile";
+import { useWeatherYear } from "./weatherYear";
 import QuickWindow from "./QuickWindow";
 import SiteSteps, { stepsOf, type StepKind } from "./SiteSteps";
 import WaermeatlasPanel from "./WaermeatlasPanel";
@@ -157,9 +158,11 @@ export default function SitePage() {
     return [Math.min(...lat) - 0.0023, Math.min(...lon) - 0.0035, Math.max(...lat) + 0.0023, Math.max(...lon) + 0.0035];
   }, [site?.source, site?.sinks]);
   const districtMwh = useMemo(() => (site ? demandEntries(site).reduce((a, e) => a + annualMwh(e.settings), 0) : 0), [site]);
+  const weather = useWeatherYear(); // the sinks' peaks (bubbles, list) are on it
   const [sinksOpen, setSinksOpen] = useState(false); // the list of every heat sink: closed until wanted, then it scrolls
   // each sink's row in the list: what it counts as (its demand's year, peak hour and supply), built when the list opens
   const sinkText = useMemo(() => {
+    void weather; // computed on the chosen weather: weatherYear.ts keeps it, the sinks' years read it
     const out = new Map<string, string>();
     if (site && sinksOpen)
       for (const e of demandEntries(site)) {
@@ -167,7 +170,7 @@ export default function SitePage() {
         out.set(e.id, `${fmt(f.mwh, f.mwh < 100 ? 1 : 0)} MWh/a · peak ${fmt(f.peakKw, f.peakKw < 10 ? 1 : 0)} kW · ${fmt(f.supply)} °C`);
       }
     return out;
-  }, [site, sinksOpen]);
+  }, [site, sinksOpen, weather]);
   // the map's popups are drawn once per change: they reach the latest openProfile (and site) through this ref
   const openProfileRef = useRef((_: string) => {});
   /** The profile every heat sink follows (its annual demand stays its own): set for all, the individual ones dropped. */
@@ -258,7 +261,7 @@ export default function SitePage() {
     const noSinks = only === "source" || (only === "sink" && !showSinks);
     if (site) drawSite(layer.current, noSinks ? { ...site, sinks: [] } : site, draft, (id) => openProfileRef.current(id), netShown, remove, useFills);
     else layer.current.clearLayers();
-  }, [site, draft, layer, netShown, only, showSinks, useFills, update]);
+  }, [site, draft, layer, netShown, only, showSinks, useFills, update, weather]);
 
   const search = async () => {
     if (!query.trim() || !map.current) return;

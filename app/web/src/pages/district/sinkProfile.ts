@@ -1,24 +1,25 @@
 /**
  * A heat sink's profile at a glance, for the Site map's tooltips: what each month of a typical year holds (its
- * annual demand spread by its profile: lib/profilePresets.ts sinkPreset, on the typical Frankfurt year's weather),
+ * annual demand spread by its profile: lib/profilePresets.ts sinkPreset, on the Site map's weather, weatherYear.ts),
  * drawn as twelve small bars in an inline SVG, and its average day in January and in July, hour by hour, from the same
  * year. Pure; computed when a popup opens, never for the whole map (but the peak hour, bubbleKw, which sizes the
  * bubbles: sinkKw, its shapes cached).
  */
 import { fmt } from "../../lib/format";
 import type { DemandEntry, DistrictSettings } from "../../lib/demand";
-import { annualMwh, syntheticOutdoor } from "../../lib/demand";
+import { annualMwh } from "../../lib/demand";
 import { localDate } from "../../lib/clock";
 import { generate, perMonth } from "../../lib/profile";
 import { PROFILE_PRESETS, sinkPreset } from "../../lib/profilePresets";
 import { sinkKw } from "./quickAnalysis";
+import { outdoorAt } from "./weatherYear";
 
 const YEAR = [Date.UTC(2025, 0, 1) / 1000, Date.UTC(2026, 0, 1) / 1000] as const;
 
 type Sink = Pick<DemandEntry, "id" | "name" | "settings">;
 
 /** Its hourly year (kW): its annual demand spread by its profile over the typical year. */
-const yearOf = (e: Sink) => generate(sinkPreset(e).spec, YEAR[0], YEAR[1], 1, syntheticOutdoor); // MWh a year
+const yearOf = (e: Sink) => generate(sinkPreset(e).spec, YEAR[0], YEAR[1], 1, outdoorAt); // MWh a year
 
 /** MWh in each month of the typical year, January first. */
 export function monthsOf(e: Sink): number[] {

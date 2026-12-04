@@ -29,6 +29,7 @@ import TreeGrove from "./TreeGrove";
 import { sourceYear } from "./pfa";
 import { fieldsFor, forestOf, treesFor } from "./trees";
 import { wasteKw } from "./siteEdits";
+import { useWeatherYear } from "./weatherYear";
 
 type From = "map" | "twin";
 const ELEC = ["ITE_Ener", "HVAC_Ener"]; // the data center's own electricity, where its data has it (kW)
@@ -116,14 +117,16 @@ export default function QuickWindow({
   const dc = from === "twin" ? twin.dc!.dc : mapDc;
   const hm = useMemo(() => (from === "twin" ? readSetup(DATASET) : null), [from]);
   const extraYear = useMemo(() => (extra ? sourceYear(extra) : null), [extra]);
+  const weather = useWeatherYear(); // the sinks' year is drawn on it (quickAnalysis.ts sinkKw)
   const run = useMemo(() => {
     if (!inputs || !dc) return null;
+    void weather; // computed on the chosen weather: weatherYear.ts keeps it, the sinks' years read it
     const t0 = performance.now();
     // a Model's columns found by their names only (no heat_source): the heat ahead of the exchanger, as Heat Matching has it
     const opts = from === "twin" && !twin.dc?.recovered ? { hexEff: DEFAULT_OPTIONS.hexEff, eta: DEFAULT_OPTIONS.eta } : undefined;
     const r = quickAnalysis(inputs, dc, opts, from === "map" && extraYear ? extraYear : null);
     return { r, ms: performance.now() - t0 };
-  }, [inputs, dc, from, extraYear, twin.dc?.recovered]);
+  }, [inputs, dc, from, extraYear, twin.dc?.recovered, weather]);
   // As in Heat Matching, once it has run: its own year (its models, its period), the same numbers as there (Operation
   // counts the grid's CO₂ by the hour: its tonnes differ); the sinks on the map count On the map
   const hmYear = from === "twin" ? hm?.result : undefined;
