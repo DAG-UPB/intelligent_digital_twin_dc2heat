@@ -3,6 +3,16 @@
 Newest first, one entry per change: the date, who (person · agent), the area, what changed and why, the files, the
 checks run (and what could not be checked), what stays open. Keep it short; the details are in the code and the docs.
 
+## 2026-12-07 · owner · Claude · No Space address with http://
+
+- Searched for every MCP address (`/mcp`, `hf.space`, `localhost:7600`): none names the Space with `http://`; the
+  Assistant page builds its instruction from the open page's address since `90babb7`, now also the stdio config's
+  `IDT_URL` (`AssistantPage.tsx`). New `test_no_space_address_with_http` (`tests/test_mcp_http.py`) fails on any
+  tracked text file that names an `http://…hf.space` address (checked with a probe file).
+- Checked on the Space: the instruction shown there reads `https://dag-upb-dc2heat-digital-twin.hf.space/mcp`;
+  curl with it, initialize then `health`: `{"status":"ok","datasets":9}`.
+- Checks: pytest, typecheck, lint, vitest, build.
+
 ## 2026-12-07 · owner · Claude · MCP over HTTP behind a proxy: the tools call the app's own port
 
 - Behind a proxy (the Hugging Face Space, Docker behind HTTPS) every tool but `guide` answered "The app is not

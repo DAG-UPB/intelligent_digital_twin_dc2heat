@@ -85,7 +85,7 @@ export default function AssistantPage() {
 
   const desktop = info
     ? JSON.stringify(
-        { mcpServers: { "digital-twin": { command: info.command, args: info.args, env: { PYTHONPATH: info.cwd, IDT_URL: info.url } } } },
+        { mcpServers: { "digital-twin": { command: info.command, args: info.args, env: { PYTHONPATH: info.cwd, IDT_URL: location.origin } } } },
         null,
         2,
       )

@@ -102,3 +102,24 @@ def test_tool_calls_go_to_the_own_port_behind_a_proxy(data_dir, monkeypatch: pyt
     r = client.post("/mcp", json=call, headers={**proxied, "Mcp-Session-Id": sid})
     assert not r.json()["result"]["isError"]
     assert seen == [("http://127.0.0.1:7860", "example.hf.space")]  # the Host along: the Space allows only its own name
+
+
+def test_no_space_address_with_http():
+    """The Space answers http:// with a 301 to https://, and an MCP client loses its POST body on the way ("parse
+    error"): no file of the repository may name a Space address with http://."""
+    import re
+    import subprocess
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    files = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.split()
+    text = {".md", ".py", ".ts", ".tsx", ".js", ".json", ".yml", ".yaml", ".toml", ".txt", ".html", ".css", ".sh", ".cfg"}
+    wrong = re.compile(r"http://[^\s\"'`)<>]*hf\.space")
+    found = [
+        f"{name}:{n}"
+        for name in files
+        if Path(name).suffix in text or Path(name).name in {"Dockerfile", ".env.example"}
+        for n, line in enumerate((root / name).read_text(errors="ignore").splitlines(), 1)
+        if wrong.search(line)
+    ]
+    assert not found, f"a Space address with http:// (use https://): {found}"
