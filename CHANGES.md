@@ -8,7 +8,7 @@ checks run (and what could not be checked), what stays open. Keep it short; the 
 - Searched for every MCP address (`/mcp`, `hf.space`, `localhost:7600`): none names the Space with `http://`; the
   Assistant page builds its instruction from the open page's address since `90babb7`, now also the stdio config's
   `IDT_URL` (`AssistantPage.tsx`). New `test_no_space_address_with_http` (`tests/test_mcp_http.py`) fails on any
-  tracked text file that names an `http://…hf.space` address (checked with a probe file).
+  tracked text file that names a Space address with `http://` (checked with a probe file; this entry once did).
 - Checked on the Space: the instruction shown there reads `https://dag-upb-dc2heat-digital-twin.hf.space/mcp`;
   curl with it, initialize then `health`: `{"status":"ok","datasets":9}`.
 - Checks: pytest, typecheck, lint, vitest, build.
