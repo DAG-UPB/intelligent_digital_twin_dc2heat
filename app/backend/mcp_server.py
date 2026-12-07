@@ -179,6 +179,9 @@ def _agent() -> dict[str, str]:
 
 
 BASE: ContextVar[str | None] = ContextVar("mcp_base", default=None)  # over HTTP: the app's own port
+# over HTTP: the Host the client called, sent along so the app's host check (IDT_ALLOWED_HOSTS, on the Space only its
+# own name) answers the call to 127.0.0.1
+HOST: ContextVar[str | None] = ContextVar("mcp_host", default=None)
 PAIR_PATH = "/api/live/pair"
 
 
@@ -188,6 +191,8 @@ def http_fetch(method: str, path: str, body: bytes | None = None, content_type: 
     agent = _agent()
     if "token" in agent:
         headers["X-Agent-Token"] = agent["token"]
+    if host := HOST.get():
+        headers["Host"] = host
     base = BASE.get() or BASE_URL
     request = Request(base + path, data=body, method=method, headers=headers)
     try:

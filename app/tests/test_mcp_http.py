@@ -86,11 +86,11 @@ def test_no_session_no_shared_token_and_sessions_are_bounded(client: TestClient,
 
 def test_tool_calls_go_to_the_own_port_behind_a_proxy(data_dir, monkeypatch: pytest.MonkeyPatch):
     """Behind a proxy the URL has no port (https://example.hf.space/mcp): the tools call the port this server listens
-    on (scope["server"]), not 80."""
+    on (scope["server"]), not 80, with the Host the client called (the app's host check allows only that one)."""
     seen = []
 
     def fetch(method, path, body=None, content_type=None):
-        seen.append(mcp_server.BASE.get())
+        seen.append((mcp_server.BASE.get(), mcp_server.HOST.get()))
         return "application/json", b'{"status": "ok"}'
 
     monkeypatch.setattr(mcp_server, "fetch", fetch)
@@ -101,4 +101,4 @@ def test_tool_calls_go_to_the_own_port_behind_a_proxy(data_dir, monkeypatch: pyt
     call = {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "health", "arguments": {}}}
     r = client.post("/mcp", json=call, headers={**proxied, "Mcp-Session-Id": sid})
     assert not r.json()["result"]["isError"]
-    assert seen == ["http://127.0.0.1:7860"]
+    assert seen == [("http://127.0.0.1:7860", "example.hf.space")]  # the Host along: the Space allows only its own name

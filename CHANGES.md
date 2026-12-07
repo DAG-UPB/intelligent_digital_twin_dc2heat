@@ -14,7 +14,11 @@ checks run (and what could not be checked), what stays open. Keep it short; the 
   README and `docs/architecture/mcp.md` say to use `https://` there.
 - Checks: new `test_tool_calls_go_to_the_own_port_behind_a_proxy` (fails on the old code: port 80), ruff, pytest 887,
   typecheck, lint, vitest 740, build, the assistant/German/smoke/structure e2e on 7612 (46), `/mcp` initialize +
-  `health` on 7612 with a Host header without a port. Not checked: the Space itself (needs a push).
+  `health` on 7612 with a Host header without a port.
+- Then on the Space: the call reached the app but got "HTTP 400: Invalid host header" (the Space allows only its own
+  name, `IDT_ALLOWED_HOSTS`, not 127.0.0.1). The self-call now sends the Host the client called along
+  (`mcp_server.HOST`), so no host is added to the allowed ones. Checked on 7612 with `IDT_ALLOWED_HOSTS=space.example`
+  and on the Space by curl (initialize, `health`).
 
 ## 2026-12-07 · owner · Claude · Site map: the costs dialog writes out its abbreviations
 

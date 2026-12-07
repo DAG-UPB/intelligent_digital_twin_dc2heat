@@ -40,10 +40,11 @@ def _own_port(request: Request) -> int:
     return server[1] if server and server[1] else int(os.environ.get("PORT", "7600"))
 
 
-def _replies(server: mcp_server.Server, messages: list, agent: dict[str, str], base: str) -> list[dict]:
+def _replies(server: mcp_server.Server, messages: list, agent: dict[str, str], base: str, host: str | None) -> list[dict]:
     """The replies to these JSON-RPC messages, for this session and this app (in a worker thread: tools call the app)."""
     mcp_server.SESSION.set(agent)
     mcp_server.BASE.set(base)
+    mcp_server.HOST.set(host)
     return [r for m in messages if isinstance(m, dict) and (r := server.handle(m)) is not None]
 
 
@@ -71,8 +72,8 @@ async def mcp_post(request: Request):
         if sid not in _sessions:  # after a restart of the app: the client starts a new session
             gone = {"jsonrpc": "2.0", "id": None, "error": {"code": -32001, "message": "unknown session"}}
             return JSONResponse(gone, status_code=404)
-    base = f"http://127.0.0.1:{_own_port(request)}"
-    replies = await anyio.to_thread.run_sync(_replies, _the_server(request), messages, _sessions[sid], base)
+    base, host = f"http://127.0.0.1:{_own_port(request)}", request.headers.get("host")
+    replies = await anyio.to_thread.run_sync(_replies, _the_server(request), messages, _sessions[sid], base, host)
     if not replies:
         return Response(status_code=202, headers=headers)
     return JSONResponse(replies if isinstance(body, list) else replies[0], headers=headers)
