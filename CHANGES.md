@@ -16,6 +16,15 @@ checks run (and what could not be checked), what stays open. Keep it short; the 
   typecheck, lint, vitest 740, build, the assistant/German/smoke/structure e2e on 7612 (46), `/mcp` initialize +
   `health` on 7612 with a Host header without a port. Not checked: the Space itself (needs a push).
 
+## 2026-12-07 · owner · Claude · Site map: the costs dialog writes out its abbreviations
+
+- *Costs and assumptions…* ends with a table *Abbreviations*: the sources' and figures' short forms written out (AGFW,
+  BAFA, BAnz, BDEW, BEHG, BEW, BKZ, CHP, COP, DEA, dena, DN, Hs/Hi, IJSEPM, KWW, LCOH, NPV, O&M, UBA, VAT, ZfK), as the
+  owner asked. The same table under *Defaults and their sources* in `docs/concepts/heat-network.md`.
+- Files: `pages/district/NetworkCosts.tsx` (`ABBREVIATIONS`), `lib/i18n.de.ts` (the German), the docs page.
+- Checks: typecheck, lint, vitest 740, build, `e2e/network.spec.ts` on 7612, a screenshot in English and German, the
+  Sphinx build with `-W`.
+
 ## 2026-12-04 · owner · Claude · Site map: measured weather years (DWD Frankfurt 2024, 2025) and an own year from a file
 
 - The Heat distribution card has a Weather picker: Frankfurt 2025 (default), Frankfurt 2024, the synthetic typical year,

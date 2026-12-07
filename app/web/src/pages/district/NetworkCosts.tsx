@@ -45,6 +45,31 @@ function SourceLink({ s }: { s: Source }) {
   );
 }
 
+/** The abbreviations of this window's sources and figures, written out under the assumptions. */
+const ABBREVIATIONS: [string, string][] = [
+  ["AGFW", "Energieeffizienzverband für Wärme, Kälte und KWK: the German district-heating association (its price platform)"],
+  ["BAFA", "Bundesamt für Wirtschaft und Ausfuhrkontrolle: the federal office that grants the BEW"],
+  ["BAnz", "Bundesanzeiger: the federal gazette the BEW guideline is published in"],
+  ["BDEW", "Bundesverband der Energie- und Wasserwirtschaft: the energy industry's association (its electricity price analysis)"],
+  ["BEHG", "Brennstoffemissionshandelsgesetz: the law that sets the CO₂ price on gas and oil"],
+  ["BEW", "Bundesförderung für effiziente Wärmenetze: the federal funding of heat networks (Modul 1 the study, Modul 2 the investment, Modul 4 the operating aid)"],
+  ["BKZ", "Baukostenzuschuss: the one-off fee for the grid connection, per kW"],
+  ["CHP", "combined heat and power (KWK)"],
+  ["COP", "coefficient of performance: a heat pump's heat per kWh of electricity; the seasonal COP over the year"],
+  ["DEA", "Danish Energy Agency (its Technology Data catalogues)"],
+  ["dena", "Deutsche Energie-Agentur: publisher of the KWW catalogue"],
+  ["DN", "diameter nominal: a pipe's nominal inner diameter in mm"],
+  ["Hs / Hi", "gross / net calorific value of gas; gas is billed by Hs, 1.11 × Hi"],
+  ["IJSEPM", "International Journal of Sustainable Energy Planning and Management (the Frankfurt study)"],
+  ["KWW", "Kompetenzzentrum Kommunale Wärmewende: author of the Technikkatalog Wärmeplanung (Tab: a table in it)"],
+  ["LCOH", "levelised cost of heat"],
+  ["NPV", "net present value"],
+  ["O&M", "operation and maintenance"],
+  ["UBA", "Umweltbundesamt: the federal environment agency (the CO₂ factor of gas)"],
+  ["VAT", "value-added tax (MwSt.)"],
+  ["ZfK", "Zeitung für kommunale Wirtschaft: the trade paper that reported the AGFW prices"],
+];
+
 /** The cumulative discounted cash flow, year 0 to the horizon, with the zero line and the break-even marked; a year's
  * figures on hover. */
 function Cumulative({ flows, breakEven }: { flows: CashFlow[]; breakEven: number | null }) {
@@ -437,6 +462,22 @@ export default function NetworkCosts({
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="net__assumptions">
+        <span className="caps">Abbreviations</span>
+        <table className="net__table" aria-label="Abbreviations">
+          <tbody>
+            {ABBREVIATIONS.map(([a, m]) => (
+              <tr key={a}>
+                <td>
+                  <b>{a}</b>
+                </td>
+                <td>{m}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
     </Dialog>
   );

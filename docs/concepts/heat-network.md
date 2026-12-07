@@ -289,6 +289,32 @@ Every number is a field in *Costs and assumptions…*, with its source linked th
 
 Fixed in the code: the boiler's life (30 years, KWW table 20) and its cost exponent (0.699), the substation exponent (0.379), the gas's Hs/Hi (1.11), the BEW cap on the boiler's heat (10 %), 65 °C as the lowest summer supply, the BEW thresholds (more than 16 buildings or 100 dwellings, 10 years of operating aid), the simultaneity constants, the heating curve (−12 °C and 15 °C outside, 15 K), 150 m as the farthest house connection and across the data center's grounds, 1.3 as a footpath's routing weight, 1.5 times (plus 50 m) as the longest way round and 8 places tried for the station. The study is Jürgens et al. 2024, data-centre waste heat in Frankfurt, *International Journal of Sustainable Energy Planning and Management* 41. The guideline runs until 2028: check its successor for later projects.
 
+The abbreviations, also listed at the bottom of *Costs and assumptions…*:
+
+| Abbreviation | Meaning |
+|---|---|
+| AGFW | Energieeffizienzverband für Wärme, Kälte und KWK: the German district-heating association (its price platform) |
+| BAFA | Bundesamt für Wirtschaft und Ausfuhrkontrolle: the federal office that grants the BEW |
+| BAnz | Bundesanzeiger: the federal gazette the BEW guideline is published in |
+| BDEW | Bundesverband der Energie- und Wasserwirtschaft (its electricity price analysis) |
+| BEHG | Brennstoffemissionshandelsgesetz: the law that sets the CO₂ price on gas and oil |
+| BEW | Bundesförderung für effiziente Wärmenetze (Modul 1 the study, Modul 2 the investment, Modul 4 the operating aid) |
+| BKZ | Baukostenzuschuss: the one-off fee for the grid connection, per kW |
+| CHP | combined heat and power (KWK) |
+| COP | coefficient of performance: a heat pump's heat per kWh of electricity; the seasonal COP over the year |
+| DEA | Danish Energy Agency (its Technology Data catalogues) |
+| dena | Deutsche Energie-Agentur: publisher of the KWW catalogue |
+| DN | diameter nominal: a pipe's nominal inner diameter in mm |
+| Hs / Hi | gross / net calorific value of gas; gas is billed by Hs, 1.11 × Hi |
+| IJSEPM | International Journal of Sustainable Energy Planning and Management (the Frankfurt study) |
+| KWW | Kompetenzzentrum Kommunale Wärmewende: author of the Technikkatalog Wärmeplanung (Tab: a table in it) |
+| LCOH | levelised cost of heat |
+| NPV | net present value |
+| O&M | operation and maintenance |
+| UBA | Umweltbundesamt: the federal environment agency (the CO₂ factor of gas) |
+| VAT | value-added tax (MwSt.) |
+| ZfK | Zeitung für kommunale Wirtschaft: the trade paper that reported the AGFW prices |
+
 ---
 
 ## The example
