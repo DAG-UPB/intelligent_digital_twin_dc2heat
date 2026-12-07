@@ -101,7 +101,10 @@ Long answers (a whole time series) are cut at `MCP_TEXT_MAX_CHARS` characters; t
    `/mcp` over HTTP ("Streamable HTTP", `backend/routers/mcp.py`; plain JSON answers, one session per `initialize`,
    each with its own token from `connect_app`). Claude Code: `claude mcp add --transport http digital-twin
    http://localhost:7612/mcp`, or `{"type": "http", "url": "http://localhost:7612/mcp"}` in `.mcp.json`. Its tool calls
-   go to `127.0.0.1` on the port the request came in on: publish the container's port under the same number.
+   go to `127.0.0.1` on the port the app listens on (`PORT`; not the port in the address the client called, which
+   behind a proxy is 443 or none). Behind a proxy with HTTPS (the Hugging Face Space, `https://<space>.hf.space/mcp`)
+   give the address with `https://`: an `http://` one is redirected (301), and the client loses its request's body
+   on the way ("parse error").
 5. To let it work your open pages: press **Connect AI** in the app's top bar and give it the code ("connect to
    the app with code 123 456").
 

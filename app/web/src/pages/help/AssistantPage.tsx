@@ -117,7 +117,8 @@ export default function AssistantPage() {
             <b>The quickest way</b>: give your agent this instruction (Claude Code, Claude Desktop or another MCP client on this computer). The app answers at its own address:
             nothing to install.
           </p>
-          {info && <Copyable text={instructionFor(info.url)} wrap />}
+          {/* the page's own address: behind a proxy the server sees http:// where the browser has https:// */}
+          <Copyable text={instructionFor(location.origin)} wrap />
           <p>
             <b>Or by hand, Claude Desktop or another MCP client</b>: add this to its MCP settings (in Claude Desktop: Settings › Developer › Edit config), then restart it. It gives the model the
             app, not the code.

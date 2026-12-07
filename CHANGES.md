@@ -3,6 +3,19 @@
 Newest first, one entry per change: the date, who (person · agent), the area, what changed and why, the files, the
 checks run (and what could not be checked), what stays open. Keep it short; the details are in the code and the docs.
 
+## 2026-12-07 · owner · Claude · MCP over HTTP behind a proxy: the tools call the app's own port
+
+- Behind a proxy (the Hugging Face Space, Docker behind HTTPS) every tool but `guide` answered "The app is not
+  reachable at http://127.0.0.1:80": `/mcp` took the port from the URL the client called, which there has none. It now
+  takes the port the server listens on (`scope["server"]`, else `PORT`) (`backend/routers/mcp.py`, `_own_port`), found
+  and described by the owner's other agent.
+- The Assistant page's instruction gives the page's own address (`location.origin`): the server saw `http://` where the
+  Space is `https://`, and an `http://` MCP address is redirected (301) and loses its POST body ("parse error").
+  README and `docs/architecture/mcp.md` say to use `https://` there.
+- Checks: new `test_tool_calls_go_to_the_own_port_behind_a_proxy` (fails on the old code: port 80), ruff, pytest 887,
+  typecheck, lint, vitest 740, build, the assistant/German/smoke/structure e2e on 7612 (46), `/mcp` initialize +
+  `health` on 7612 with a Host header without a port. Not checked: the Space itself (needs a push).
+
 ## 2026-12-04 · owner · Claude · Site map: measured weather years (DWD Frankfurt 2024, 2025) and an own year from a file
 
 - The Heat distribution card has a Weather picker: Frankfurt 2025 (default), Frankfurt 2024, the synthetic typical year,

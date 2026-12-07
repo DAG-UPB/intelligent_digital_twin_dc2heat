@@ -5,6 +5,7 @@ from conftest import page_secret
 from fastapi.testclient import TestClient
 
 from backend import mcp_server
+from backend.app import create_app
 from backend.routers import mcp as mcp_http
 
 
@@ -81,3 +82,23 @@ def test_no_session_no_shared_token_and_sessions_are_bounded(client: TestClient,
     assert (
         rpc(client, "tools/list", sid=sids[0]).status_code == 404 and rpc(client, "tools/list", sid=sids[-1]).status_code == 200
     )
+
+
+def test_tool_calls_go_to_the_own_port_behind_a_proxy(data_dir, monkeypatch: pytest.MonkeyPatch):
+    """Behind a proxy the URL has no port (https://example.hf.space/mcp): the tools call the port this server listens
+    on (scope["server"]), not 80."""
+    seen = []
+
+    def fetch(method, path, body=None, content_type=None):
+        seen.append(mcp_server.BASE.get())
+        return "application/json", b'{"status": "ok"}'
+
+    monkeypatch.setattr(mcp_server, "fetch", fetch)
+    client = TestClient(create_app(data_dir, None, allowed_hosts=["example.hf.space"]), base_url="https://testserver:7860")
+    proxied = {"Host": "example.hf.space"}  # the address the client called, as the proxy passes it on
+    r = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "initialize"}, headers=proxied)
+    sid = r.headers["mcp-session-id"]
+    call = {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "health", "arguments": {}}}
+    r = client.post("/mcp", json=call, headers={**proxied, "Mcp-Session-Id": sid})
+    assert not r.json()["result"]["isError"]
+    assert seen == ["http://127.0.0.1:7860"]

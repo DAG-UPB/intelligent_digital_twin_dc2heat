@@ -5,6 +5,7 @@ opens a session (Mcp-Session-Id) that keeps its agent's token from connect_app. 
 not a tool). Host and same-site checks are the app's (app.py), which also keep a web page elsewhere from calling it.
 """
 
+import os
 import threading
 import uuid
 
@@ -30,6 +31,13 @@ def _the_server(request: Request) -> mcp_server.Server:
         if _server is None:
             _server = mcp_server.Server(request.app.openapi())
     return _server
+
+
+def _own_port(request: Request) -> int:
+    """The port this server listens on: its tool calls go to itself there. Not the port of the URL the client called,
+    which behind a proxy (the Hugging Face Space, Docker behind HTTPS) is 443 or none at all."""
+    server = request.scope.get("server")
+    return server[1] if server and server[1] else int(os.environ.get("PORT", "7600"))
 
 
 def _replies(server: mcp_server.Server, messages: list, agent: dict[str, str], base: str) -> list[dict]:
@@ -63,7 +71,7 @@ async def mcp_post(request: Request):
         if sid not in _sessions:  # after a restart of the app: the client starts a new session
             gone = {"jsonrpc": "2.0", "id": None, "error": {"code": -32001, "message": "unknown session"}}
             return JSONResponse(gone, status_code=404)
-    base = f"http://127.0.0.1:{request.url.port or 80}"
+    base = f"http://127.0.0.1:{_own_port(request)}"
     replies = await anyio.to_thread.run_sync(_replies, _the_server(request), messages, _sessions[sid], base)
     if not replies:
         return Response(status_code=202, headers=headers)

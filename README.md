@@ -76,7 +76,7 @@ The image (`Dockerfile`) builds the page, the documentation (served at `/docs/`)
 folder gets a `version_1`; without `IDT_DATA` a Docker volume is used); the app saves into it, so it must be writable
 by the container's user (uid 1000; `docker compose build --build-arg UID=$(id -u)` for yours). SMARD's market CSVs go
 into `<data folder>/_market/elec_price/` and `elec_generation/`. The container has a memory limit of 8 GB and a
-health check on `/health`. `PORT` changes the port (the same on both sides: the app's `/mcp` calls itself on it).
+health check on `/health`. `PORT` changes the port the app listens on (the app's `/mcp` calls itself on it).
 
 **The app has no login.** Its only protection is that it answers to `localhost` alone (`IDT_ALLOWED_HOSTS`, checked
 on every request, and writes only from a page on such a host), and compose publishes the port on 127.0.0.1 only.
@@ -91,7 +91,9 @@ against a running app (`./start.sh`, or the container):
 
 - **Over HTTP, nothing to install:** the app serves MCP at `/mcp`. In Claude Code:
   `claude mcp add --transport http digital-twin http://localhost:7612/mcp` (7600 for the `data` service), or in an
-  `.mcp.json`: `{"mcpServers": {"digital-twin": {"type": "http", "url": "http://localhost:7612/mcp"}}}`.
+  `.mcp.json`: `{"mcpServers": {"digital-twin": {"type": "http", "url": "http://localhost:7612/mcp"}}}`. Behind a
+  proxy with HTTPS (the Hugging Face Space: `https://<space>.hf.space/mcp`) give the address with `https://`: an
+  `http://` one is redirected (301), and an MCP client loses its request's body on the way ("parse error").
 - **Over stdio, from a checkout** (`cd app && uv sync` first): `app/backend/mcp_server.py`, which proxies every call to
   the app at `IDT_URL` (default `http://127.0.0.1:7600`). Claude Code in this repository picks up `.mcp.json` (server
   `digital-twin`); against the container add `"env": {"IDT_URL": "http://localhost:7612"}` to it:
