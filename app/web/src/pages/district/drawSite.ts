@@ -10,6 +10,7 @@
 import L from "leaflet";
 import type { ExampleDataCenter, HeatPoint, Site } from "../../api";
 import { bubbleColor, radiusScale } from "./bubbles";
+import { DC_WASTE_HEAT_C, tempColor } from "./pfa";
 import { BUILT_IN_EXAMPLES, heatLabel, markerRadius } from "./frankfurtDataCenters";
 import { demandEntries, type DemandEntry } from "../../lib/demand";
 import { escapeHtml } from "./html";
@@ -125,7 +126,8 @@ export function drawExampleDataCenters(layer: L.LayerGroup, local: ExampleDataCe
   layer.clearLayers();
   for (const d of [...BUILT_IN_EXAMPLES, ...local]) {
     // The app's own datasets: red outline with a white fill, to tell them from the real sites.
-    const fill = d.appDataset ? { weight: 2.5, fillColor: "#ffffff", fillOpacity: 0.9 } : { weight: 1.5, fillColor: "#dc2626", fillOpacity: 0.75 };
+    // on the heat sources' temperature scale (pfa.ts), with a dark ring that tells a data center from an industrial source
+    const fill = d.appDataset ? { weight: 2.5, fillColor: "#ffffff", fillOpacity: 0.9 } : { weight: 2, fillColor: tempColor(DC_WASTE_HEAT_C), fillOpacity: 0.85 };
     // the building itself, preloaded (red outline like the selected data center), under its marker; display only,
     // so clicks still reach the map (picking a building, placing sinks, drawing areas)
     for (const ring of d.buildings ?? []) L.polygon(ring, { color: "#dc2626", weight: 2, fillColor: "#dc2626", fillOpacity: 0.12, interactive: false }).addTo(layer);

@@ -53,3 +53,15 @@ def test_route_answers_the_local_examples(tmp_path: Path) -> None:
     assert client.get("/api/district/examples").json() == []
     _write(tmp_path, [GOOD])
     assert [d["name"] for d in client.get("/api/district/examples").json()] == ["Plant A"]
+
+
+def test_route_writes_the_examples_an_assistant_placed(tmp_path: Path) -> None:
+    """PUT replaces the file with the valid entries (as GET reads them back); an invalid one refuses the whole list."""
+    client = TestClient(create_app(tmp_path, None))
+    r = client.put("/api/district/examples", json={"examples": [GOOD, {**GOOD, "name": "Plant B", "source": "javascript:x"}]})
+    assert r.status_code == 200, r.text
+    stored = [(d["name"], d["source"]) for d in client.get("/api/district/examples").json()]
+    assert stored == [("Plant A", GOOD["source"]), ("Plant B", "")]
+    r = client.put("/api/district/examples", json={"examples": [GOOD, {"name": "no place"}]})
+    assert r.status_code == 400 and "Entry 2" in r.json()["detail"]
+    assert len(client.get("/api/district/examples").json()) == 2  # unchanged

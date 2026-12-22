@@ -245,7 +245,9 @@ test("site map: a waste heat source of the Plattform für Abwärme as a second s
   const mwh = async () => Number((await covered.innerText()).replace(/[^\d,]/g, "").replace(",", ".")); // "1.234 MWh/yr" → 1234
   const before = await mwh();
 
-  await page.getByRole("button", { name: "Waste heat sources in view" }).click();
+  // switched on in the map key (bottom right): the view's sources load at once, in the Other heat sources window
+  await page.getByRole("button", { name: "Show the map key" }).click(); // folded at first
+  await page.getByRole("region", { name: "Map key" }).getByLabel("Industrial waste heat").check();
   await expect(page.getByText("1 waste heat sources, 40,0 GWh/a. Click one to take it as a second source.")).toBeVisible();
   await expect(page.getByLabel("Waste heat sources legend")).toContainText("≥ 90 °C");
   const circle = page.locator(".leaflet-sources-pane path.site__pfa");
@@ -253,15 +255,15 @@ test("site map: a waste heat source of the Plattform für Abwärme as a second s
   await circle.hover({ force: true });
   await expect(page.locator(".leaflet-tooltip", { hasText: "Kühlturm" })).toContainText("ACME <GmbH>"); // escaped: shown as text
   await circle.click({ force: true });
-  await expect(page.getByLabel("Second source", { exact: true }).first()).toBeVisible();
   const line = quick.getByLabel("Second source");
   await expect(line).toContainText("With Kühlturm");
   await expect(line).toContainText("(directly)"); // 95 °C into a 70 °C network
   await expect(async () => expect(await mwh()).toBeGreaterThan(before)).toPass();
 
+  await page.getByRole("button", { name: "Other sources…" }).click(); // the window: the source taken, and Remove
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(line).toHaveCount(0);
-  await page.getByRole("button", { name: "Hide sources" }).click();
+  await page.getByRole("region", { name: "Map key" }).getByLabel("Industrial waste heat").uncheck(); // off: the circles go
   await expect(circle).toHaveCount(0);
 });
 
@@ -331,6 +333,36 @@ test("site map: built-in example data centers plus the machine-local ones, under
   await expect(async () => expect((await source.boundingBox())?.width).toBeGreaterThan(10)).toPass();
   await source.hover({ force: true });
   await expect(page.locator(".leaflet-tooltip:not(.site__dc-label)")).toContainText("°C");
+});
+
+test("site map: a data center added by hand in Other heat sources: a click on the map, name and MW (PUT mocked)", async ({ page }) => {
+  let stored: unknown[] = [];
+  await page.route("**/api/district/examples", async (r) => {
+    if (r.request().method() === "PUT") stored = (r.request().postDataJSON() as { examples: unknown[] }).examples;
+    await r.fulfill({ json: stored });
+  });
+  await page.goto("/#/district/map");
+  await page.getByRole("button", { name: "Show the map key" }).click(); // folded at first
+  await page.getByRole("button", { name: "Other sources…" }).click();
+  const win = page.getByRole("region", { name: "Other heat sources" });
+  await expect(win.getByText("Other data centers (0)")).toBeVisible();
+  await win.getByRole("button", { name: "+ Data center" }).click();
+  const box = (await page.locator(".site__map").boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.5);
+  await win.getByLabel("Data center name").fill("Test DC");
+  await win.getByLabel("Installed capacity").fill("12");
+  await win.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(win.getByText("Test DC · 12 MW")).toBeVisible();
+  await expect(page.locator(".site__dc-label").filter({ hasText: "Test DC · 12 MW" })).toHaveCount(1);
+  expect(stored).toMatchObject([{ name: "Test DC", heatKw: 12000 }]);
+  // picked in the map key as the data center worked on: an unsaved edit; drawn as the site's bubble, not as another one
+  await page.getByRole("region", { name: "Map key" }).getByLabel("This data center").selectOption("Test DC");
+  await expect(page.getByText(/Test DC is now the data center/)).toBeVisible();
+  await expect(page.locator(".site__dc-label").filter({ hasText: "Test DC" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Map key" }).getByLabel("This data center")).toContainText("Test DC");
+  page.once("dialog", (d) => d.accept());
+  await win.getByRole("button", { name: "Remove Test DC" }).click();
+  await expect(page.locator(".site__dc-label").filter({ hasText: "Test DC" })).toHaveCount(0);
 });
 
 test("site map: Blank is an empty map, no example data centers until switched on in the layer control", async ({ page }) => {
@@ -579,4 +611,22 @@ test("a heat sink of the site map: its profile in the district's Modelling for a
   await page.getByRole("link", { name: "← Back to the site map" }).click();
   await expect(page).toHaveURL(/#\/twin\/map$/);
   await sinkCount(page); // the site map is back (and its site loaded)
+});
+
+test("site map: the map key's Report lists the data centers and the waste heat around, with totals and a CSV", async ({ page }) => {
+  const source = { id: 1, company: "Test Works", site: null, street: "Weg 1", plz: "60311", city: "Frankfurt am Main", name: "Kühlturm", mwh: 12_000, max_kw: 2_000, temp_c: 45 };
+  await page.route("**/api/district/heat-sources?**", (r) => r.fulfill({ json: { truncated: false, sources: [{ ...source, lat: 50.11, lon: 8.69 }] } }));
+  await page.goto("/#/twin/map");
+  await sinkCount(page);
+  await page.getByRole("button", { name: "Show the map key" }).click(); // folded at first
+  await page.getByRole("button", { name: "Report…" }).click();
+  const report = page.getByRole("dialog");
+  await expect(report.getByRole("heading", { name: /Heat sources (in the view|around the data center)/ })).toBeVisible();
+  await expect(report.locator(".report__table tbody tr", { hasText: "Test Works" })).toContainText("12.000");
+  await expect(report.locator(".report__kpis")).toContainText("12,0 GWh/a");
+  const csv = page.waitForEvent("download");
+  await report.getByRole("button", { name: "Table as CSV" }).click();
+  expect((await csv).suggestedFilename()).toMatch(/^heat-sources-.*\.csv$/);
+  await report.getByRole("button", { name: "Close" }).click();
+  await expect(report).toHaveCount(0);
 });

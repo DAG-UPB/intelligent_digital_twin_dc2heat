@@ -129,7 +129,7 @@ def records(xlsx: Path, plz: tuple[str, ...]):
     seen: dict[str, int] = {}
     for r in rows:
         r = r + [""] * (len(head) - len(r))
-        rec = {k: r[i].replace("​", "").strip() for k, i in at.items()}
+        rec = {k: unmangle(r[i].replace("​", "").strip()) for k, i in at.items()}
         if not rec["id"] or not rec["plz"].startswith(plz):
             continue
         # a report (Melde-ID) holds one or more potentials: each its own source, the report's id and its number
@@ -140,17 +140,38 @@ def records(xlsx: Path, plz: tuple[str, ...]):
         yield rec
 
 
+def unmangle(text: str) -> str:
+    """A text the reporting company's tool saved as UTF-8 read as Latin-1 ("RÃ¼ckkÃ¼hlwasser"), read back as UTF-8."""
+    if "Ã" not in text:
+        return text
+    try:
+        return text.encode("cp1252").decode("utf-8")
+    except UnicodeError:
+        return text
+
+
 def geocode(rec: dict, cache: dict, offline: bool) -> tuple[float, float, str] | None:
-    """(lat, lon, quality) of the record's address: "address", else its postcode and town ("postcode"); cached."""
+    """(lat, lon, quality) of the record's address: "address", else its postcode area ("postcode"); cached.
+
+    Then the street in its town without the postcode (a large customer's own postcode has no area), the site's name
+    as free text ("Industriepark …" without its building number: "postcode", the site, not the spot), the postcode
+    alone (with the town beside it Nominatim answers the town's centre, which stacked every unfound address of a city
+    in one spot), and only last postcode and town.
+    """
+    site = re.split(r"\s+(?:Geb\.?|Gebäude|[A-Z]\s?\d+)\b", rec["street"] or "")[0].strip()
     for quality, q in (
         ("address", {"street": rec["street"], "postalcode": rec["plz"], "city": rec["city"]}),
+        ("address", {"street": rec["street"], "city": rec["city"]}),
+        ("postcode", {"q": f"{site}, {rec['city']}"}),
+        ("postcode", {"postalcode": rec["plz"]}),
         ("postcode", {"postalcode": rec["plz"], "city": rec["city"]}),
     ):
         key = json.dumps(q, ensure_ascii=False, sort_keys=True)
         if key not in cache:
             if offline:
                 continue
-            url = f"{NOMINATIM}?{urllib.parse.urlencode({**q, 'country': 'de', 'format': 'jsonv2', 'limit': 1})}"
+            where = {"countrycodes": "de"} if "q" in q else {"country": "de"}  # free text and structured do not mix
+            url = f"{NOMINATIM}?{urllib.parse.urlencode({**q, **where, 'format': 'jsonv2', 'limit': 1})}"
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=30) as resp:
                 hits = json.load(resp)
@@ -203,15 +224,15 @@ def build(xlsx: Path, db: Path, plz: tuple[str, ...], offline: bool = False) -> 
 
 
 def main() -> None:
-    """Refuse unless git ignores the folder; read, geocode and write."""
+    """Refuse unless git ignores the geocode cache (the built file is shared, the rest not); read, geocode and write."""
     argv = sys.argv[1:]
     value_of = {argv[i + 1] for i, a in enumerate(argv[:-1]) if a == "--plz"}
     args = [a for a in argv if not a.startswith("--") and a not in value_of]
     if len(args) != 1:
         sys.exit(__doc__.split("Run from app/:")[1].strip())
-    ignored = subprocess.run(["git", "check-ignore", "-q", str(DB)], cwd=APP, check=False).returncode == 0
+    ignored = subprocess.run(["git", "check-ignore", "-q", str(CACHE)], cwd=APP, check=False).returncode == 0
     if not ignored:
-        sys.exit(f"git does not ignore {DB.parent}: add a .gitignore rule first")
+        sys.exit(f"git does not ignore {CACHE}: add a .gitignore rule first")
     plz = ("60", "61", "63", "65")
     if "--plz" in sys.argv:
         plz = tuple(p.strip() for p in sys.argv[sys.argv.index("--plz") + 1].split(",") if p.strip())

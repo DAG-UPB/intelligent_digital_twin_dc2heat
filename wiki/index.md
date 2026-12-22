@@ -36,6 +36,7 @@ Search with `wiki_search`, read with `wiki_read` (MCP), or grep `wiki/`. How to 
 - [Heat matching](recovery/heat-matching.md): the `matchHeat` algorithm, coverage/surplus/unmet, CO₂ factors, seasonality.
 - [Heat pumps, HEX and storage](recovery/heat-pumps-and-storage.md): the three units, presets `hp_*`, defaults.
 - [Heat-network planning on the Site map](recovery/heat-network-planning.md): streets → route, buildings, DN, heat pump, BEW, NPV, break-even, LCOH.
+- [Finding other heat sources](recovery/finding-heat-sources.md): data centers and their MW by web search and OpenStreetMap, the PfA's waste heat; `save_examples`, `heat_sources`.
 
 ## Modelling
 

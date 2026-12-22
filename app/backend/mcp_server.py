@@ -99,6 +99,14 @@ The pages, in the order the work goes (ui_do navigate {route}):
    ui_do set_profile_shape (detail "profile: <title>").
 4. twin/map, Site Map: the data center, its heat sinks and the Wärmeatlas buildings on a map
    (map_focus, map_click, pick_atlas_building; the tiles are not in the images: use detail map_centre and sinks).
+   Waste heat sources near the view: heat_sources {bbox} with detail.view_box (Plattform für Abwärme, local import),
+   drawn by the panel's "Waste heat sources in view". Data centers you look up (place, installed capacity, a source
+   link): examples, then save_examples with the whole list [writes]; they appear on the map's data center layer.
+   How to search for them (queries, sources, OpenStreetMap): wiki_read recovery/finding-heat-sources.
+   The map key (bottom right, folded at first: "Show the map key"): "This data center" (a select: another data center becomes the
+   site's, unsaved), checkboxes Other data centers / Industrial waste heat / Heat sinks, "Other sources…" (the
+   window to add a data center by hand), "Report…" (every source in the view or 40 km around: table, totals,
+   heat by temperature; Export as HTML / Table as CSV download in the user's browser).
    The floating panel on the left has folded cards (click the title to open): Data center, "Heat sinks (n)" (the
    sinks, "Show list", + Buildings, + Area, the Wärmeatlas's "Load heat demand in view" and radius) and Quick
    analysis (On the map | As in Heat Matching; detail.quick_analysis.results: heat recovered, demand covered, CO2,

@@ -1,6 +1,7 @@
 """Plattform für Abwärme: the import from a tiny synthetic .xlsx (geocoding stubbed: nothing leaves the machine), the
 map-box query and its route."""
 
+import json
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -121,3 +122,39 @@ def test_a_missing_column_is_named(tmp_path: Path) -> None:
     xlsx = _xlsx(tmp_path / "bad.xlsx", [], [h if h != "Firmenname" else "Firma" for h in HEAD])
     with pytest.raises(ValueError, match="company"):
         list(import_pfa.records(xlsx, ("60",)))
+
+
+def test_an_unfound_address_goes_to_its_postcode_area_not_the_town_centre() -> None:
+    """Asked alone, the postcode gives its own area; with the town Nominatim gives the town's centre (the old stack)."""
+    rec = {"street": "Nowhere 1", "plz": "65929", "city": "Frankfurt am Main"}
+    key = lambda q: json.dumps(q, ensure_ascii=False, sort_keys=True)  # noqa: E731
+    cache = {
+        key({"street": "Nowhere 1", "postalcode": "65929", "city": "Frankfurt am Main"}): None,
+        key({"street": "Nowhere 1", "city": "Frankfurt am Main"}): None,
+        key({"q": "Nowhere 1, Frankfurt am Main"}): None,
+        key({"postalcode": "65929"}): [50.1, 8.54],
+        key({"postalcode": "65929", "city": "Frankfurt am Main"}): [50.11, 8.68],
+    }
+    assert import_pfa.geocode(rec, cache, offline=True) == (50.1, 8.54, "postcode")
+    del cache[key({"postalcode": "65929"})]
+    assert import_pfa.geocode(rec, cache, offline=True) == (50.11, 8.68, "postcode")
+
+
+def test_a_large_customers_postcode_finds_the_site_by_its_street_or_name() -> None:
+    """A works' own postcode has no area: the street in its town, else the site's name without its building number."""
+    key = lambda q: json.dumps(q, ensure_ascii=False, sort_keys=True)  # noqa: E731
+    rec = {"street": "Industriepark Höchst Gebäude G 246", "plz": "65926", "city": "Frankfurt am Main"}
+    cache = {
+        key({"street": rec["street"], "postalcode": "65926", "city": rec["city"]}): None,
+        key({"street": rec["street"], "city": rec["city"]}): None,
+        key({"q": "Industriepark Höchst, Frankfurt am Main"}): [50.09, 8.53],
+    }
+    assert import_pfa.geocode(rec, cache, offline=True) == (50.09, 8.53, "postcode")
+    cache[key({"street": rec["street"], "city": rec["city"]})] = [50.1, 8.52]
+    assert import_pfa.geocode(rec, cache, offline=True) == (50.1, 8.52, "address")
+
+
+def test_a_mangled_text_is_read_back_and_a_right_one_kept() -> None:
+    assert import_pfa.unmangle("RÃ¼ckkÃ¼hlwasser") == "Rückkühlwasser"
+    assert import_pfa.unmangle("Rückkühlwasser") == "Rückkühlwasser"
+    assert import_pfa.unmangle("Ã alone") == "Ã alone"  # not UTF-8 underneath: left as it is

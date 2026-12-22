@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import type { Site } from "../../api";
 import type { Building } from "./osm";
-import { distanceM, profileFor, withArea, withBuilding, withSink } from "./siteEdits";
+import { asMainDataCenter, distanceM, profileFor, withArea, withBuilding, withSink } from "./siteEdits";
 
 const empty: Site = { building: null, source: null, sinks: [] };
 const b: Building = { name: "Tower", id: 5, ring: [[0, 0], [0, 2], [2, 2], [2, 0], [0, 0]] };
@@ -47,4 +47,14 @@ test("a building added as a heat sink gets its type's profile: homes the Aalborg
   expect(profileFor(null, "Bürogebäude")).toBe("helsinki-public");
   expect(profileFor("GHD", "Gebäude für Gewerbe und Industrie")).toBe("constant");
   expect(profileFor("GHD", "Gebäude für Wirtschaft oder Gewerbe")).toBe("helsinki-public"); // a named non-residential use
+});
+
+test("another data center as the main one: its name, place and capacity, its building; temperature and use stay", () => {
+  const s = withBuilding(empty, b);
+  const d = { name: "DC B", lat: 50.1, lon: 8.7, heatKw: 12000 };
+  const main = asMainDataCenter(s, d, b);
+  expect(main.source).toMatchObject({ name: "DC B", lat: 50.1, lon: 8.7, power_kw: 12000, temp_c: 35, utilization: 0.3 });
+  expect(main.building?.osm_id).toBe(5);
+  expect(asMainDataCenter(s, d, null).building).toBeNull(); // no building known there
+  expect(asMainDataCenter(s, { ...d, buildings: [b.ring] }, null).building).toEqual({ name: "DC B", osm_id: null, outline: b.ring });
 });

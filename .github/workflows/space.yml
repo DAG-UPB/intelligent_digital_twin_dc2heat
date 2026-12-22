@@ -1,6 +1,7 @@
 # The Hugging Face Space: on every push to main (or by hand, Actions › Deploy to the Space › Run workflow), the
 # repository's files as they are in that commit, without the history, with the Space's settings on top of README.md;
-# the heat demand of Hessen and NRW (app/data/_external/*/buildings.sqlite) included, the owner's decision. The
+# the heat demand of Hessen and NRW (app/data/_external/*/buildings.sqlite) and the Plattform für Abwärme's sources
+# (app/data/_external/pfa/sources.sqlite) included, the owner's decision. The
 # Space builds the Dockerfile (the examples only, port 7612).
 # Needs, in this repository's Settings › Secrets and variables › Actions: the variable HF_SPACE (owner/name of the
 # Space) and the secret HF_TOKEN (a Hugging Face token that may write to it). Without HF_SPACE nothing runs.

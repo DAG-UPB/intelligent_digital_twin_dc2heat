@@ -1,6 +1,6 @@
 /** Buildings with their heat demand (the Wärmeatlas Hessen and the open atlases of app/sources/), read from the local
  * imports one map box at a time. */
-import { getJson } from "./http";
+import { getJson, putJson } from "./http";
 
 /** One building of GET /api/district/buildings (kWh/a: modelled useful heat, 2020 unless named). */
 export interface WaermeatlasBuilding {
@@ -103,3 +103,6 @@ export interface ExampleDataCenter {
 
 /** The machine-local example data centers (`_local/map_examples.json` of the data directory); [] when there is none. */
 export const fetchMapExamples = () => getJson<ExampleDataCenter[]>("/api/district/examples", "Map examples not loaded");
+
+/** Replace the machine-local example data centers (the whole list); the list as stored. */
+export const saveMapExamples = (examples: ExampleDataCenter[]) => putJson<ExampleDataCenter[]>("/api/district/examples", { examples }, "Data centers not saved");

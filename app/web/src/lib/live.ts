@@ -12,6 +12,7 @@ export function effectOf(e: LiveEvent, dataset: string): "reload" | "refresh" | 
   if (e.type !== "changed" || e.client === CLIENT_ID) return null;
   if (e.path.startsWith("/api/data-versions")) return "reload";
   if (e.path.startsWith(`/api/datasets/${dataset}/`) || e.path === "/api/datasets/refresh" || e.path.startsWith("/api/components")) return "refresh";
+  if (e.path === "/api/district/examples") return "refresh"; // an assistant placed data centers on the map
   return null;
 }
 

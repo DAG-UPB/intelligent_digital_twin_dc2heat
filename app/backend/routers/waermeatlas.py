@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from ..core import data_versions, map_examples, pfa, waermeatlas
 from ..core.storage import Storage
 from ..deps import Registry
+from ..schemas import MapExamples
 
 router = APIRouter(prefix="/api/district", tags=["district"])
 
@@ -85,3 +86,17 @@ def examples(registry: Registry):
     The file is the user's own and never committed: [] when it is missing, too large or malformed.
     """
     return map_examples.map_examples(registry.storage.map_examples_file)
+
+
+@router.put("/examples", summary="Replace the local example data centers for the map")
+def save_examples(registry: Registry, body: MapExamples):
+    """Write `_local/map_examples.json` whole ({"examples": [...]}): each entry {name, lat, lon, heatKw, address?,
+    basis?, source?, buildings?}, heatKw the heat (or installed capacity) in kW (the marker's size), source a link.
+    Read the current list first (GET) and send it back with your changes. Machine-local, never committed.
+
+    400 naming the first invalid entry.
+    """
+    try:
+        return map_examples.save_map_examples(registry.storage.map_examples_file, body.examples)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e

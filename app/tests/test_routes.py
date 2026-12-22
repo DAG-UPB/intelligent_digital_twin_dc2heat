@@ -119,6 +119,7 @@ ROUTES: list = [
     ("GET", "/api/district/heat-sources", {"params": {"bbox": "50.0,8.5,50.2,8.9"}}, 404),
     ("GET", "/api/market/hourly", {"params": {"start": 1704067200, "end": 1704153600}}, 404),
     ("GET", "/api/district/examples", {}, 200),
+    ("PUT", "/api/district/examples", {"json": {"examples": [{"name": "DC", "lat": 50.1, "lon": 8.7, "heatKw": 1000}]}}, 200),
     # {component_id} = smoke_c, saved by the smoke fixture
     ("GET", "/api/components", {}, 200),
     ("GET", "/api/components/{component_id}", {}, 200),
@@ -242,6 +243,7 @@ BAD: list[tuple[str, str, dict, int, str]] = [
     ("GET", "/api/district/heat-lines", {}, 422, ""),
     ("GET", "/api/district/heat-sources", {"params": {"bbox": "49,8,51,9"}}, 400, "Zoom in"),
     ("GET", "/api/district/heat-sources", {}, 422, ""),
+    ("PUT", "/api/district/examples", {"json": {"examples": [{"name": "DC", "lat": 50.1}]}}, 400, "Entry 1"),
     ("GET", "/api/market/hourly", {"params": {"start": 3600, "end": 0}}, 400, "after start"),
     ("GET", "/api/market/hourly", {"params": {"start": 0, "end": 10 * 8784 * 3600}}, 400, "hours at once"),
     ("GET", "/api/market/hourly", {"params": {"start": "x", "end": 0}}, 422, ""),

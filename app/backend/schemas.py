@@ -834,3 +834,13 @@ class ComponentFitRequest(BaseModel):
     component: Component
     csv: str = Field(max_length=COMPONENT_FIT_MAX_BYTES, description="CSV text with a header row; one row per step")
     mapping: dict[str, str] = Field(description="input or node name -> CSV column")
+
+
+class MapExamples(BaseModel):
+    """The machine-local example data centers of the Site map, the whole list (PUT /api/district/examples)."""
+
+    examples: list[dict[str, Any]] = Field(
+        max_length=500,
+        description="Each {name, lat, lon, heatKw, address?, basis?, source?, buildings?}: heatKw the heat or installed "
+        "capacity in kW (the marker's size), source an http(s) link to where the figure comes from",
+    )

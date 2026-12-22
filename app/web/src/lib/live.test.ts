@@ -8,6 +8,7 @@ const changed = (path: string, client: string | null = null): LiveEvent => ({ ty
 test("someone else's change to this data center refreshes the page; another data folder reloads it", () => {
   expect(effectOf(changed("/api/datasets/sim_1/site"), "sim_1")).toBe("refresh");
   expect(effectOf(changed("/api/components/my_hex"), "sim_1")).toBe("refresh");
+  expect(effectOf(changed("/api/district/examples"), "sim_1")).toBe("refresh"); // data centers an assistant placed
   expect(effectOf(changed("/api/data-versions/current"), "sim_1")).toBe("reload");
 });
 

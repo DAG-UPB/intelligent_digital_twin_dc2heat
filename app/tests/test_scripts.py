@@ -174,6 +174,9 @@ def test_privacy_guard() -> None:
     """Only simulations may be committed: everything else under app/data (real plants, _local) is ignored by git."""
     assert _ignored(DATA / "plant_a_rack_1" / "x.parquet")
     assert _ignored(DATA / "_local" / "map_examples.json")
+    # the public waste heat sources' built file is shared (the owner's decision); its table and geocode cache are not
+    assert not _ignored(DATA / "_external" / "pfa" / "sources.sqlite")
+    assert _ignored(DATA / "_external" / "pfa" / "geocode_cache.json")
     assert not _ignored(DATA / "sim_3" / "x.parquet")
     for p in ["sim_3/.backup/x.json", "sim_3/pid.png", "sim_3/pid_plant.json"]:
         assert _ignored(DATA / p), p

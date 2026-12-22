@@ -3,6 +3,51 @@
 Newest first, one entry per change: the date, who (person · agent), the area, what changed and why, the files, the
 checks run (and what could not be checked), what stays open. Keep it short; the details are in the code and the docs.
 
+## 2026-12-22 · owner · Claude · Site map: an assistant places data centers and finds waste heat sources
+
+- New `PUT /api/district/examples` (MCP tool `save_examples` [writes], body `{examples: [...]}`, `MapExamples` in
+  `schemas.py`, `core/map_examples.save_map_examples`): an assistant writes the machine-local data centers it looked
+  up (place, installed capacity as `heatKw`, a source link) into `_local/map_examples.json`; an invalid entry refuses
+  the whole list; the open Site map redraws on the write (`lib/live.ts` `effectOf`). The page's snapshot gives
+  `view_box` for `heat_sources` {bbox}; the MCP instructions say how (`mcp_server.py`). Row in `docs/architecture/api.md`.
+- Tested on 7612 with the example (Case 1): the PfA table imported (`scripts/import_pfa.py`, 804 Rhein-Main sources,
+  git-ignored) and 23 Frankfurt-area data centers with their published capacity placed through the new route (local
+  file, git-ignored, not in the repository): both on the map.
+- By hand, on the Site map: a map key at the bottom right (`MapKey`: this data center, other data centers, industrial
+  waste heat, heat sinks; each kind on or off) and its "Other sources…" window (`OtherSources.tsx`): the data centers
+  listed, "+ Data center" (a click on the map, then name, MW, source; `OtherDataCenters.tsx`, `dcForm.ts`), remove,
+  "Use as main" (the site's data center moves there with its name and capacity, unsaved until Save;
+  `siteEdits.asMainDataCenter`), and the PfA layer, moved here from the Data center step, loading the view's sources
+  as it is switched on (`HeatSourcesPanel` `autoLoad`). `saveMapExamples` in `api/waermeatlas.ts`; German in `i18n.de.ts`.
+- Map key: "This data center" is a select of the data centers on the map (the picked one becomes the site's, unsaved
+  until Save, and is no longer drawn as another one); the waste heat's temperature colours under its row. The local
+  data centers' list lives in `useOtherLayers` (`OtherSources.tsx`), drawn only when it changes.
+- PfA import (`scripts/import_pfa.py` `geocode`): an address Nominatim does not find went to "postcode + town", which
+  Nominatim answers with the town's centre: 37 sources of Frankfurt-Höchst and its industrial park sat on the Römer.
+  Now the street without the postcode, the site's name as free text, the postcode alone, and postcode + town last;
+  re-imported (805 sources, none at the town centre). Tests in `tests/test_pfa.py`.
+- Colours: one red-orange scale (ColorBrewer OrRd, `TEMP_CLASSES` in `pfa.ts`) for the waste heat's temperature; the
+  other data centers drawn on it too (`DC_WASTE_HEAT_C` 30 °C, with a dark ring), not in red.
+- A test for an assistant: `app/examples/frankfurt_heat_sources/` (README with the task, `data_centers.json` the 23
+  data centers from public pages, `compare.py` found/missed/extra/capacity, `--load`); the PfA's built file
+  `sources.sqlite` is now committed and goes into the image and the Space (`.gitignore`, `.dockerignore`, `space.yml`,
+  AGENTS.md's Hard rule 1: public data only, the owner's decision). Tests `tests/test_example_frankfurt.py`, the
+  privacy guard in `tests/test_scripts.py`.
+- The map key has a header with − / + (minimise, as the Site panel): folded at first, then as the user left it (`site-mapkey-min`).
+- Map key › Report… (`HeatReport.tsx`, logic `sourceReport.ts` + test): every heat source in the view (zoomed out: the
+  40 × 40 km around the data center) as a table (kW, MWh/a, °C, km from the data center, what the figure is, the
+  link), the totals (data centers MW and their upper bound GWh/a at full capacity, the reported industrial GWh/a), the
+  heat a year by temperature class (bars); *Export as HTML* (`exportDialog`) and *Table as CSV*. e2e in `district.spec.ts`.
+- PfA import: texts saved as UTF-8 read as Latin-1 ("RÃ¼ck…") read back (`unmangle`, 3 sources); the script now
+  checks that git ignores its geocode cache, not the built file (shared since this change).
+- MCP `INSTRUCTIONS` (Site map): the map key, its picker, checkboxes, Other sources… and Report….
+- How to search, for the next agent: wiki page `wiki/recovery/finding-heat-sources.md` (queries, sources by rank,
+  OpenStreetMap Overpass/Nominatim, what to write in `basis`, what to leave out; no real sites named), indexed, and
+  named in the MCP instructions beside `save_examples` (`wiki_search` finds it first).
+- Checks: ruff check + format, fast pytest (891 passed), typecheck, lint, vitest, build, e2e `district.spec.ts` on 7612
+  (15 passed, incl. a new spec for adding a data center by hand). Not run: the other e2e specs, docs build. Open: the
+  PfA import is still a script (an assistant without a shell cannot start it).
+
 ## 2026-12-07 · owner · Claude · No Space address with http://
 
 - Searched for every MCP address (`/mcp`, `hf.space`, `localhost:7600`): none names the Space with `http://`; the

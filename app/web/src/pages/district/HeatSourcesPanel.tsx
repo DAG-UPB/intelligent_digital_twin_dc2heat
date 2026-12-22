@@ -21,9 +21,10 @@ interface Props {
   selected: HeatSource | null; // the second source taken
   onSelect: (s: HeatSource | null) => void;
   setStatus: (s: string | null) => void;
+  autoLoad?: boolean; // load the view's sources as soon as it is shown (switched on), when the view is small enough
 }
 
-export default function HeatSourcesPanel({ map, bounds, selected, onSelect, setStatus }: Props) {
+export default function HeatSourcesPanel({ map, bounds, selected, onSelect, setStatus, autoLoad = false }: Props) {
   const [box, setBox] = useState<HeatSourceBox | null>(null);
   const [loading, setLoading] = useState(false);
   const layer = useRef(L.layerGroup([], { attribution: ATTRIBUTION }));
@@ -82,6 +83,9 @@ export default function HeatSourcesPanel({ map, bounds, selected, onSelect, setS
       setLoading(false);
     }
   };
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it is switched on
+  useEffect(() => void (autoLoad && !tooBig && load()), []);
 
   return (
     <div className="site__atlas">

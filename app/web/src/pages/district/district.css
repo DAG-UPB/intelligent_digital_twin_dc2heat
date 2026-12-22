@@ -112,6 +112,23 @@
 
 /* the Quick analysis window over the map (QuickWindow.tsx), bottom right above the map's attribution */
 .quick { position: absolute; right: 12px; bottom: 28px; z-index: 1000; }
+.others { top: 12px; bottom: auto; width: min(320px, calc(100% - 24px)); }
+.others .quick__head .caps { flex: 1; }
+/* the map's key, bottom right: which circle is which, each kind on or off (the map's own colours, drawSite.ts, pfa.ts) */
+.mapkey { position: absolute; right: 12px; bottom: 28px; z-index: 1000; display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; font-size: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
+.mapkey > .btn { align-self: flex-start; margin-top: 2px; }
+.mapkey__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mapkey__row { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.mapkey__pad { width: 13px; }
+.mapkey__select { max-width: 190px; }
+.mapkey__temps { padding-left: 19px; max-width: 220px; }
+.mapkey__dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid #3f3f46; }
+.mapkey__dot--main { background: var(--heat); }
+.mapkey__dot--dc { background: #fc8d59; border: 2px solid #7f1d1d; }
+.mapkey__dot--industry { background: conic-gradient(#fdd49e 0 25%, #fc8d59 0 50%, #e34a33 0 75%, #990000 0); }
+.mapkey__dot--sink { background: #2563eb; border-color: #1f4fa8; }
+.site__dcs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; max-height: 160px; overflow-y: auto; }
+.site__dcs li { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .quick {
   width: min(360px, calc(100% - 24px));
   max-height: calc(100% - 48px);
@@ -652,3 +669,11 @@
 /* the step whose card is shown under the steps */
 .site__step--open > button { background: color-mix(in srgb, var(--tone) 13%, transparent); }
 .site__step--open .site__step-name { color: var(--foreground); }
+/* Map key › Report (HeatReport.tsx) */
+.report__kpis { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 12px; }
+.report__kpis .kpi { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); min-width: 180px; }
+.report__kpis .kpi b { font-size: 18px; }
+.report__table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; }
+.report__table th, .report__table td { padding: 4px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.report__table .num { text-align: right; white-space: nowrap; }
+.report__dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; border: 1px solid #3f3f46; vertical-align: -1px; }

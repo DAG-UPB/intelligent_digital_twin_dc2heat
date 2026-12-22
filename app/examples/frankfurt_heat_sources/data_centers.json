@@ -1,0 +1,209 @@
+[
+ {
+  "name": "CloudHQ FRA1-2",
+  "address": "Lämmerspieler Weg / Eibenweg 11, 63075 Offenbach am Main",
+  "lat": 50.10827,
+  "lon": 8.8044,
+  "heatKw": 112000,
+  "basis": "Total critical IT load 112 MW in two 56 MW buildings, fully leased (operator).",
+  "source": "https://cloudhq.com/facilities/fra-campus/"
+ },
+ {
+  "name": "CyrusOne FRA6",
+  "address": "Wilhelm-Fay-Straße 31-37, 65936 Frankfurt am Main",
+  "lat": 50.12745,
+  "lon": 8.57966,
+  "heatKw": 84000,
+  "basis": "Total IT capacity 84 MW, planned (in development; operator); older listings say 72 MW.",
+  "source": "https://www.cyrusone.com/data-centers/emea/frankfurt-germany-fra6"
+ },
+ {
+  "name": "CyrusOne FRA7",
+  "address": "Stroofstraße 49, 65933 Frankfurt am Main",
+  "lat": 50.09203,
+  "lon": 8.57896,
+  "heatKw": 81000,
+  "basis": "Total IT capacity 81 MW, planned (in development; operator).",
+  "source": "https://www.cyrusone.com/data-centers/emea/frankfurt-germany-fra7"
+ },
+ {
+  "name": "NTT Frankfurt 1",
+  "address": "Eschborner Landstraße 100, 60489 Frankfurt am Main",
+  "lat": 50.12878,
+  "lon": 8.6013,
+  "heatKw": 70100,
+  "basis": "Critical IT load 70.1 MW in operation, a further 7.3 MW under construction (operator).",
+  "source": "https://www.nttdata.com/de-de/services/global-data-centers/global-locations/emea/frankfurt-data-centers/frankfurt-1-data-center"
+ },
+ {
+  "name": "NTT Frankfurt 3",
+  "address": "Karl-Landsteiner-Ring 4, 65428 Rüsselsheim am Main",
+  "lat": 49.97489,
+  "lon": 8.45018,
+  "heatKw": 60500,
+  "basis": "Critical IT load 60.5 MW (operator).",
+  "source": "https://www.nttdata.com/de-de/services/global-data-centers/global-locations/emea/frankfurt-data-centers/frankfurt-3-data-center"
+ },
+ {
+  "name": "Vantage FRA1",
+  "address": "Goethering 27, 63067 Offenbach am Main",
+  "lat": 50.10912,
+  "lon": 8.74383,
+  "heatKw": 55000,
+  "basis": "Critical IT capacity 55 MW for the campus at full build-out (operator press release, 2022).",
+  "source": "https://www.financialcontent.com/article/bizwire-2022-2-22-vantage-data-centers-continues-expansion-in-frankfurt-germany-with-planned-16mw-data-center"
+ },
+ {
+  "name": "Digital Realty FRA33",
+  "address": "Mainzer Landstraße 500, 65795 Hattersheim am Main",
+  "lat": 50.05472,
+  "lon": 8.45768,
+  "heatKw": 40000,
+  "basis": "IT capacity 40 MW at full build-out, first phase 10 MW (trade press, 2023).",
+  "source": "https://baxtel.com/news/external-construction-work-on-digital-realty-s-latest-frankfurt-data-center-now-complete"
+ },
+ {
+  "name": "NTT Frankfurt 4",
+  "address": "Voltastraße 15, 65795 Hattersheim am Main",
+  "lat": 50.06216,
+  "lon": 8.48532,
+  "heatKw": 34400,
+  "basis": "Critical IT load 34.4 MW now, 70.4 MW at full build-out (operator).",
+  "source": "https://www.nttdata.com/de-de/services/global-data-centers/global-locations/emea/frankfurt-data-centers/frankfurt-4-data-center"
+ },
+ {
+  "name": "Colt Frankfurt 3",
+  "address": "Wilhelm-Fay-Straße 3-5, 65936 Frankfurt am Main",
+  "lat": 50.12443,
+  "lon": 8.5875,
+  "heatKw": 32400,
+  "basis": "IT power 32.4 MW on completion, planned (first phase under construction; operator).",
+  "source": "https://www.coltdatacentres.net/en-GB/our-locations/data-centre-locations-europe/frankfurt-three"
+ },
+ {
+  "name": "Mainova WebHouse MWH01",
+  "address": "Gwinnerstraße 7-9, 60388 Frankfurt am Main",
+  "lat": 50.13594,
+  "lon": 8.73855,
+  "heatKw": 30000,
+  "basis": "IT load of about 30 MW for the Seckbach campus as planned at groundbreaking (trade press, 2022).",
+  "source": "https://www.zfk.de/digitalisierung/smart-city-energy/mainova-baut-klimaschonendes-rechenzentrum"
+ },
+ {
+  "name": "Iron Mountain FRA-1",
+  "address": "Borsigallee 1, 60388 Frankfurt am Main",
+  "lat": 50.13368,
+  "lon": 8.73988,
+  "heatKw": 27000,
+  "basis": "27 MW wholesale facility; the operator calls it power capacity, not explicitly IT (operator).",
+  "source": "https://www.ironmountain.com/data-centers/locations/frankfurt-data-center"
+ },
+ {
+  "name": "Digital Realty FRA30-32",
+  "address": "Wilhelm-Fay-Straße 24-24b, 65936 Frankfurt am Main",
+  "lat": 50.12727,
+  "lon": 8.58513,
+  "heatKw": 27000,
+  "basis": "Power capacity 27 MW in total for the three-building campus FRA30, FRA31, FRA32 as planned (trade press, 2016).",
+  "source": "https://www.datacenterknowledge.com/next-gen-data-centers/digital-realty-to-enter-frankfurt-data-center-market"
+ },
+ {
+  "name": "Colt Frankfurt West",
+  "address": "Wilhelm-Fay-Straße 7, 65936 Frankfurt am Main",
+  "lat": 50.12551,
+  "lon": 8.58777,
+  "heatKw": 25000,
+  "basis": "IT power 25 MW, fully let (operator).",
+  "source": "https://www.coltdatacentres.net/en-GB/our-locations/data-centre-locations-europe/frankfurt-west"
+ },
+ {
+  "name": "CyrusOne FRA3",
+  "address": "Wilhelm-Fay-Straße 45, 65936 Frankfurt am Main",
+  "lat": 50.12884,
+  "lon": 8.57707,
+  "heatKw": 22000,
+  "basis": "Total IT capacity 22 MW (operator).",
+  "source": "https://www.cyrusone.com/data-centers/emea/frankfurt-germany-fra3"
+ },
+ {
+  "name": "Global Switch Frankfurt",
+  "address": "Eschborner Landstraße 110, 60489 Frankfurt am Main",
+  "lat": 50.13049,
+  "lon": 8.59803,
+  "heatKw": 20000,
+  "basis": "Total capacity 20 MW: Frankfurt North 12 MW and South 8 MW; the operator page also lists South at 10 MW.",
+  "source": "https://www.globalswitch.com/data-centres/frankfurt/"
+ },
+ {
+  "name": "CyrusOne FRA2",
+  "address": "Leonhard-Heißwolf-Straße 2, 65936 Frankfurt am Main",
+  "lat": 50.12766,
+  "lon": 8.58266,
+  "heatKw": 18000,
+  "basis": "Total IT capacity 18 MW (operator).",
+  "source": "https://www.cyrusone.com/data-centers/emea/frankfurt-germany-fra2"
+ },
+ {
+  "name": "Digital Realty FRA18",
+  "address": "Hanauer Landstraße 360 (Building 2), 60386 Frankfurt am Main",
+  "lat": 50.12545,
+  "lon": 8.75181,
+  "heatKw": 16000,
+  "basis": "IT capacity 16 MW at full build-out, 6.4 MW in the first phase (trade press, 2025).",
+  "source": "https://capacityglobal.com/article/digital-realty-germany-data-centre"
+ },
+ {
+  "name": "CyrusOne FRA4",
+  "address": "Wilhelm-Fay-Straße 58, 65936 Frankfurt am Main",
+  "lat": 50.1326,
+  "lon": 8.57855,
+  "heatKw": 11000,
+  "basis": "Total IT capacity 11 MW (operator).",
+  "source": "https://www.cyrusone.com/data-centers/emea/frankfurt-germany-fra4"
+ },
+ {
+  "name": "Iron Mountain FRA-2",
+  "address": "Heinrich-Lanz-Allee 47, 60437 Frankfurt am Main",
+  "lat": 50.19525,
+  "lon": 8.63979,
+  "heatKw": 11000,
+  "basis": "11 MW retail and enterprise facility; the operator calls it power capacity, not explicitly IT (operator).",
+  "source": "https://www.ironmountain.com/data-centers/locations/frankfurt-data-center"
+ },
+ {
+  "name": "CyrusOne FRA1",
+  "address": "Leonhard-Heißwolf-Straße 4, 65936 Frankfurt am Main",
+  "lat": 50.12811,
+  "lon": 8.58291,
+  "heatKw": 9100,
+  "basis": "IT power 9.1 MW (operator datasheet; the web page rounds to 9 MW).",
+  "source": "https://www.cyrusone.com/hubfs/CyrusOne/C1_FRA1_DataSheet_SD%20(2).pdf"
+ },
+ {
+  "name": "maincubes FRA01",
+  "address": "Goethering 29, 63067 Offenbach am Main",
+  "lat": 50.10963,
+  "lon": 8.74311,
+  "heatKw": 6000,
+  "basis": "Building capacity 6 MW; not stated as IT load (developer Art-Invest).",
+  "source": "https://www.art-invest.de/en/projekt/maincubes/"
+ },
+ {
+  "name": "Telehouse Frankfurt Building M",
+  "address": "Kleyerstraße 75-87, 60326 Frankfurt am Main",
+  "lat": 50.09609,
+  "lon": 8.62992,
+  "heatKw": 4500,
+  "basis": "IT capacity added by Building M, 4.5 MW, opened 2023; campus total not published (operator).",
+  "source": "https://www.telehouse.net/news/telehouse-germany-combines-growth-performance-and-sustainability-at-newly-opened-data-centre-in-frankfurt/"
+ },
+ {
+  "name": "NTT Frankfurt 2",
+  "address": "Hanauer Landstraße 320, 60314 Frankfurt am Main",
+  "lat": 50.12143,
+  "lon": 8.73861,
+  "heatKw": 1100,
+  "basis": "Critical IT load 1.1 MW (operator).",
+  "source": "https://www.nttdata.com/de-de/services/global-data-centers/global-locations/emea/frankfurt-data-centers/frankfurt-2-data-center"
+ }
+]

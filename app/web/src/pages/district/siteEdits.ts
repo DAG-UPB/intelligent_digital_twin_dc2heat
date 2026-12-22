@@ -13,6 +13,14 @@ export function withBuilding(s: Site, b: Building): Site {
   return { ...s, building: { name: b.name, osm_id: b.id, outline: b.ring }, source: { ...(s.source ?? DEFAULT_SOURCE), lat, lon } };
 }
 
+/** Another data center on the map becomes the site's: its name, place and capacity (heatKw as the installed kW); the
+ * building OpenStreetMap has there, else its own outline, else none. The temperature and utilization stay. */
+export function asMainDataCenter(s: Site, d: { name: string; lat: number; lon: number; heatKw: number; buildings?: [number, number][][] }, b: Building | null): Site {
+  const ring = d.buildings?.[0];
+  const building = b ? { name: b.name, osm_id: b.id, outline: b.ring } : ring ? { name: d.name, osm_id: null, outline: ring } : null;
+  return { ...s, building, source: { ...(s.source ?? DEFAULT_SOURCE), name: d.name, lat: d.lat, lon: d.lon, power_kw: d.heatKw } };
+}
+
 /** OSM's building types (building=*) and the Wärmeatlas' (EFH, RH, MFH, GMH) by the standard profile they get. */
 const SINGLE = ["house", "detached", "semidetached_house", "terrace", "bungalow", "farm", "cabin", "EFH", "RH"];
 const MULTI = ["apartments", "residential", "dormitory", "MFH", "GMH"];

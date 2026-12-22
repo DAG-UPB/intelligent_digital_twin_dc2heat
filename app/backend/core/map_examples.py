@@ -8,6 +8,7 @@ import json
 import math
 from pathlib import Path
 
+from .dataset_files import write_atomic
 from .limits import MAP_EXAMPLES_MAX_BYTES
 
 LOCAL_DIR = Path("_local")  # relative to the data directory; git-ignored, never listed as a dataset (no parquet)
@@ -52,3 +53,21 @@ def map_examples(path: Path) -> list[dict]:
     except (OSError, ValueError, RecursionError):
         return []
     return [e for d in items if (e := _entry(d))] if isinstance(items, list) else []
+
+
+def save_map_examples(path: Path, items: list) -> list[dict]:
+    """Write the examples file whole (an assistant placing data centers it looked up); the entries as stored.
+
+    ValueError naming the first entry that is not a valid example, or when the file would exceed its limit.
+    """
+    out = []
+    for i, d in enumerate(items):
+        if (e := _entry(d)) is None:
+            raise ValueError(f"Entry {i + 1} needs a name and numbers lat, lon and heatKw")
+        out.append(e)
+    text = json.dumps(out, ensure_ascii=False, indent=1)
+    if len(text.encode()) > MAP_EXAMPLES_MAX_BYTES:
+        raise ValueError(f"Too many examples: at most {MAP_EXAMPLES_MAX_BYTES // 1024} KB")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_atomic(path, text)
+    return out

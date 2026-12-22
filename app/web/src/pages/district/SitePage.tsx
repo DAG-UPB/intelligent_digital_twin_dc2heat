@@ -10,7 +10,7 @@
  * the Quick analysis; the cards follow in that order.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { fetchMapExamples, saveProject, type HeatSource, type WaermeatlasBuilding } from "../../api";
+import { fetchMapExamples, saveProject, type ExampleDataCenter, type HeatSource, type WaermeatlasBuilding } from "../../api";
 import { chooseDataset, DATASET } from "../../dataset";
 import { errorMessage } from "../../lib/errors";
 import { HOURS_PER_YEAR } from "../../lib/constants";
@@ -29,7 +29,8 @@ import { useWeatherYear } from "./weatherYear";
 import QuickWindow from "./QuickWindow";
 import SiteSteps, { stepsOf, type StepKind } from "./SiteSteps";
 import WaermeatlasPanel from "./WaermeatlasPanel";
-import HeatSourcesPanel from "./HeatSourcesPanel";
+import HeatReport from "./HeatReport";
+import OtherSources, { MapKey, useOtherLayers } from "./OtherSources";
 import AreaBuildings from "./AreaBuildings";
 import { sinkUseColors, USE_CLASSES } from "./waermeatlas";
 import { drawSite } from "./drawSite";
@@ -40,11 +41,11 @@ import { resetBrowser } from "./siteDraft";
 import { PANEL_WIDTH, useFloatingPanel } from "./useFloatingPanel";
 import { useLeavePrompt } from "./useLeavePrompt";
 import { useSiteDocument } from "./useSiteDocument";
-import { wasteKw, withArea, withBuilding, withSink } from "./siteEdits";
+import { asMainDataCenter, wasteKw, withArea, withBuilding, withSink } from "./siteEdits";
 import { leftView, useSiteMap, ZOOM } from "./useSiteMap";
 import "./district.css";
 
-type Mode = "none" | "sink" | "building" | "area";
+type Mode = "none" | "sink" | "building" | "area" | "dc";
 
 /** Which cards of the panel are open: closed at first (the map has the room), then as last left in this browser; held
  * here, not in each card, so a click on a step opens its card. */
@@ -94,9 +95,11 @@ export default function SitePage() {
     if (mode === "building") pickBuilding(lat, lon);
     else if (mode === "sink") addSink(lat, lon);
     else if (mode === "area") setDraft((d) => [...d, [lat, lon]]);
+    else if (mode === "dc") (setDcSpot([lat, lon]), setMode("none"), setStatus("Now its name and capacity, in Other heat sources."));
     return mode;
   };
-  const { el, map, layer, bounds, tools } = useSiteMap(onMapClick);
+  const { el, map, layer, examples, bounds, tools } = useSiteMap(onMapClick);
+  const others = useOtherLayers(map, examples.current, site?.source?.name ?? null); // the other data centers and industrial waste heat on the map
   // the map's tools (zoom, the layers) in the panel, under its title bar: everything for the map in one place
   const toolsEl = useRef<HTMLDivElement>(null);
   useEffect(() => void (toolsEl.current && toolsEl.current.append(...tools)), [tools]);
@@ -106,6 +109,7 @@ export default function SitePage() {
   useReportPage({
     map_centre: centre ? [+centre.lat.toFixed(6), +centre.lng.toFixed(6)] : null,
     zoom: map.current?.getZoom() ?? null,
+    view_box: bounds ? [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()].map((v) => +v.toFixed(5)) : null,
     mode,
     sinks: site?.sinks.length ?? 0,
   });
@@ -129,6 +133,9 @@ export default function SitePage() {
   };
   const [netPlanned, setNetPlanned] = useState(false); // a heat network planned (HeatNetwork): step ③ done
   const [netShown, setNetShown] = useState<Set<string> | null>(null); // its supplied sinks while on the map: only they are drawn
+  const [othersOpen, setOthersOpen] = useState(false); // the Other heat sources window
+  const [reportOpen, setReportOpen] = useState(false);
+  const [dcSpot, setDcSpot] = useState<[number, number] | null>(null); // where a data center added by hand goes
   const [extraSource, setExtraSource] = useState<HeatSource | null>(null); // a PfA waste heat source taken beside the data center (this page only)
   const current = stepsOf(site, netPlanned).find((s) => s.state === "current")?.kind;
   const panel = useRef<HTMLElement>(null);
@@ -289,6 +296,15 @@ export default function SitePage() {
     }
   }
 
+  /** Another data center on the map becomes the site's (Other heat sources' "Use as main"): an unsaved edit. */
+  async function takeAsMain(d: ExampleDataCenter) {
+    setStatus("Looking up its building…");
+    const b = await buildingAt(d.lat, d.lon).catch(() => null);
+    update((s) => asMainDataCenter(s, d, b));
+    map.current?.setView([d.lat, d.lon], ZOOM);
+    setStatus(`${d.name} is now the data center (${fmt(d.heatKw)} kW). Save the site to keep it.`);
+  }
+
   async function addSink(lat: number, lon: number) {
     setStatus("Looking up the building…");
     // no answer from OpenStreetMap: place a plain bubble
@@ -332,6 +348,31 @@ export default function SitePage() {
   return (
     <div className="site">
       <div ref={el} className="site__map" style={{ cursor: mode !== "none" ? "crosshair" : undefined }} />
+      {/* more heat around: other data centers and industrial waste heat, in a window of their own over the map */}
+      <OtherSources
+        shown={others}
+        open={othersOpen}
+        onClose={() => setOthersOpen(false)}
+        map={map}
+        bounds={bounds}
+        extra={extraSource}
+        onExtra={setExtraSource}
+        placing={mode === "dc"}
+        onPlacing={(on) => (setMode(on ? "dc" : "none"), setStatus(on ? "Click the data center's place on the map." : null))}
+        spot={dcSpot}
+        onSpot={setDcSpot}
+        onUseAsMain={(d) => void takeAsMain(d)}
+        setStatus={setStatus}
+      />
+      <MapKey shown={others} current={site?.source?.name ?? null} onPick={(d) => void takeAsMain(d)} sinks={showSinks} onSinks={setShowSinks} onMore={() => setOthersOpen(true)} onReport={() => setReportOpen(true)} />
+      {reportOpen && bounds && (
+        <HeatReport
+          bounds={bounds}
+          main={site?.source ? { name: site.source.name, lat: site.source.lat, lon: site.source.lon, kw: site.source.power_kw, tempC: site.source.temp_c } : null}
+          dcs={[...BUILT_IN_EXAMPLES.filter((d) => !d.appDataset), ...others.list]}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
       <aside ref={panel} className={min ? "site__panel site__panel--min" : "site__panel"} style={{ width: panelWidth, left: pos.x, top, maxHeight: `calc(100% - ${top + 12}px)` }}>
         <div className="site__drag" onPointerDown={dragPanel} onDoubleClick={resetPos} title="Drag to move the panel; a double click puts it back">
           <span className="site__grip" aria-hidden />
@@ -409,8 +450,6 @@ export default function SitePage() {
               Open building →
             </button>
           </div>
-          {/* more heat for the district: the waste heat sources of the Plattform für Abwärme around, one as a second source */}
-          <HeatSourcesPanel map={map} bounds={bounds} selected={extraSource} onSelect={setExtraSource} setStatus={setStatus} />
         </Group>
 
         {/* the district: its heat sinks, with the heat demand of the buildings around they are taken from (Wärmeatlas),

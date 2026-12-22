@@ -12,6 +12,8 @@ app/data/*
 app/data/_external/*/*
 !app/data/_external/waermeatlas/buildings.sqlite
 !app/data/_external/nrw/buildings_*.sqlite
+# the Plattform für Abwärme's built file (public, CC BY 4.0): shared like the heat demand, the table and the geocode cache not
+!app/data/_external/pfa/sources.sqlite
 app/data/*/.backup/
 # P&ID drawings put into the app (may be confidential), also in simulation folders
 app/data/*/pid.png

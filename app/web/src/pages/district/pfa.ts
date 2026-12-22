@@ -59,11 +59,16 @@ export function sourceYear(s: HeatSource): QuickDc & { tempC: number | null } {
 
 /** Colour by temperature: below a network's supply (heat pump), about it, hot enough to feed in directly. */
 export const TEMP_CLASSES: { upTo: number; color: string; label: string }[] = [
-  { upTo: 25, color: "#9ecae1", label: "< 25 °C" },
-  { upTo: 60, color: "#fdae6b", label: "25–60 °C" },
-  { upTo: 90, color: "#f16913", label: "60–90 °C" },
-  { upTo: Infinity, color: "#a50f15", label: "≥ 90 °C" },
+  { upTo: 25, color: "#fdd49e", label: "< 25 °C" },
+  { upTo: 60, color: "#fc8d59", label: "25–60 °C" },
+  { upTo: 90, color: "#e34a33", label: "60–90 °C" },
+  { upTo: Infinity, color: "#990000", label: "≥ 90 °C" },
 ];
+/** A data center's waste heat when it says nothing else: air- or water-cooled, 25–40 °C (its class, 25–60 °C). */
+export const DC_WASTE_HEAT_C = 30;
+
+/** The colour of a temperature: one light-to-dark red-orange scale for every heat source on the map (ColorBrewer
+ * OrRd), the industrial ones and the data centers alike; grey when it is not known. */
 export const tempColor = (tC: number | null) => (tC == null ? "#969696" : TEMP_CLASSES.find((c) => tC < c.upTo)!.color);
 
 /** Circle radius (px) by maximum power: 5 px at 100 kW and less, ~20 px at 50 MW (square root: area ∝ power). */

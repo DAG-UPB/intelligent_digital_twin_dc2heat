@@ -9,7 +9,6 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet-rotate"; // patches the global L that leaflet sets: L.map takes `rotate`, the map gets setBearing
-import { fetchMapExamples } from "../../api";
 import { currentTheme, useThemeKey } from "../../app/theme";
 import { DATASET } from "../../dataset";
 import { drawExampleDataCenters } from "./drawSite";
@@ -75,6 +74,7 @@ export function useSiteMap(onClick: (lat: number, lon: number) => void) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef(L.layerGroup()); // the site's outlines and bubbles, redrawn by the page
+  const examples = useRef(L.layerGroup()); // the example data centers (built in and local), redrawn when one is added
   const streets = useRef<{ light: L.TileLayer; dark: L.TileLayer } | null>(null);
   const click = useRef(onClick);
   click.current = onClick;
@@ -116,13 +116,10 @@ export function useSiteMap(onClick: (lat: number, lon: number) => void) {
     const turn = turnControl(m);
     // the example data centers as a standard layer, on by default except on Blank (switch it in the layer control); the
     // machine-local ones join when they arrive, and without them (or on an error) only the built-in ones show
-    const examples = L.layerGroup();
-    drawExampleDataCenters(examples);
-    fetchMapExamples()
-      .then((local) => local.length && drawExampleDataCenters(examples, local))
-      .catch(() => undefined);
-    if (DATASET !== "sim_blank") examples.addTo(m); // Blank: an empty map, the examples only when switched on
-    const layers = L.control.layers({ Street: light, Dark: dark, Satellite: sat }, { "Data centers (example)": examples }).addTo(m);
+    const ex = examples.current;
+    drawExampleDataCenters(ex); // the built-in ones; the local ones join when they arrive (OtherSources.tsx useOtherLayers)
+    if (DATASET !== "sim_blank") ex.addTo(m); // Blank: an empty map, the examples only when switched on
+    const layers = L.control.layers({ Street: light, Dark: dark, Satellite: sat }, { "Data centers (example)": ex }).addTo(m);
     // folded to its icon, opened by a click and kept open (a click on the icon again, or on the map, folds it): opened
     // on hover it folded as soon as the pointer left, on the way to a layer. ponytail: unhooks Leaflet 1.9's own hover
     // handlers by their (private) names; on a Leaflet upgrade check the menu still stays open
@@ -164,5 +161,5 @@ export function useSiteMap(onClick: (lat: number, lon: number) => void) {
     }
   }, [themeKey]);
 
-  return { el, map, layer, bounds, tools };
+  return { el, map, layer, examples, bounds, tools };
 }
