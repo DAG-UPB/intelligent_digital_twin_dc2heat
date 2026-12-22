@@ -114,11 +114,10 @@ export function useSiteMap(onClick: (lat: number, lon: number) => void) {
     if (back) m.setBearing(back.bearing);
     const zoom = L.control.zoom().addTo(m);
     const turn = turnControl(m);
-    // the example data centers as a standard layer, on by default except on Blank (switch it in the layer control); the
-    // machine-local ones join when they arrive, and without them (or on an error) only the built-in ones show
+    // the other data centers as a standard layer, off until switched on (the map key, or the layer control); the
+    // local ones join when they arrive, and without them (or on an error) only the built-in ones show
     const ex = examples.current;
     drawExampleDataCenters(ex); // the built-in ones; the local ones join when they arrive (OtherSources.tsx useOtherLayers)
-    if (DATASET !== "sim_blank") ex.addTo(m); // Blank: an empty map, the examples only when switched on
     const layers = L.control.layers({ Street: light, Dark: dark, Satellite: sat }, { "Data centers (example)": ex }).addTo(m);
     // folded to its icon, opened by a click and kept open (a click on the icon again, or on the map, folds it): opened
     // on hover it folded as soon as the pointer left, on the way to a layer. ponytail: unhooks Leaflet 1.9's own hover

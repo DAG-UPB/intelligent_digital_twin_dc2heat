@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
+from .. import config
 from ..core import data_versions, map_examples, pfa, waermeatlas
 from ..core.storage import Storage
 from ..deps import Registry
@@ -83,9 +84,10 @@ def heat_sources(
 def examples(registry: Registry):
     """The example data centers of `_local/map_examples.json` in the data directory, drawn next to the built-in ones.
 
-    The file is the user's own and never committed: [] when it is missing, too large or malformed.
+    The file is the user's own and never committed: [] when it is too large or malformed; while there is none, the
+    Frankfurt example's data centers from public pages (app/examples/frankfurt_heat_sources/data_centers.json).
     """
-    return map_examples.map_examples(registry.storage.map_examples_file)
+    return map_examples.map_examples(registry.storage.map_examples_file, config.EXAMPLE_DATA_CENTERS)
 
 
 @router.put("/examples", summary="Replace the local example data centers for the map")

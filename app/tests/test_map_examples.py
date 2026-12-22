@@ -49,10 +49,13 @@ def test_valid_entries_are_kept_and_invalid_ones_skipped(tmp_path: Path) -> None
 
 
 def test_route_answers_the_local_examples(tmp_path: Path) -> None:
+    """Without a list of its own the Frankfurt example's data centers; a list saved, even an empty one, wins."""
     client = TestClient(create_app(tmp_path, None))
-    assert client.get("/api/district/examples").json() == []
+    assert len(client.get("/api/district/examples").json()) >= 20
     _write(tmp_path, [GOOD])
     assert [d["name"] for d in client.get("/api/district/examples").json()] == ["Plant A"]
+    assert client.put("/api/district/examples", json={"examples": []}).json() == []
+    assert client.get("/api/district/examples").json() == []
 
 
 def test_route_writes_the_examples_an_assistant_placed(tmp_path: Path) -> None:

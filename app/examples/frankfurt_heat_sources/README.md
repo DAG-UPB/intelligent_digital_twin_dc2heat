@@ -40,4 +40,6 @@ What to look at besides the count: every capacity has a source link; planned sit
 placed without a building; the waste heat shows on the map (the map key's "Industrial waste heat") and the model reads
 it with `heat_sources` for the view, not the whole region at once.
 
-**Load it without the test:** `compare.py --load` puts the 23 into the app's list (the Site map draws them).
+**Without the test:** while a data folder has no list of its own (a fresh install, the Hugging Face Space), the app
+serves these 23 as its list; the Site map draws them when *Other data centers* is ticked in the map key (off at first,
+as the industrial waste heat). `compare.py --load` puts them back after a test.

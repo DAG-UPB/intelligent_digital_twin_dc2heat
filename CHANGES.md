@@ -3,6 +3,17 @@
 Newest first, one entry per change: the date, who (person · agent), the area, what changed and why, the files, the
 checks run (and what could not be checked), what stays open. Keep it short; the details are in the code and the docs.
 
+## 2026-12-22 · owner · Claude · Site map: Case 1's other data centers on the Space, off until ticked
+
+- `GET /api/district/examples` answers the Frankfurt example's 23 data centers (`config.EXAMPLE_DATA_CENTERS`) while
+  the data folder has no `map_examples.json`: a fresh install and the Hugging Face Space show them; a list saved once,
+  even an empty one, wins (`core/map_examples.py` `fallback`).
+- The other data centers' layer starts off on every dataset (before: on except Blank), as the industrial waste heat:
+  shown when ticked in the map key (or the layer control, which the key's checkbox now follows).
+- Files: `backend/config.py`, `core/map_examples.py`, `routers/waermeatlas.py`, `OtherSources.tsx`, `useSiteMap.ts`,
+  tests `test_map_examples.py`, `e2e/district.spec.ts` (`showDcs`); AGENTS.md, `docs/architecture/api.md`, the example's README.
+- Checks: ruff, fast pytest (896), typecheck, lint, build, e2e district + smoke on 7612 (35).
+
 ## 2026-12-22 · owner · Claude · Site map: an assistant places data centers and finds waste heat sources
 
 - New `PUT /api/district/examples` (MCP tool `save_examples` [writes], body `{examples: [...]}`, `MapExamples` in

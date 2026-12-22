@@ -8,16 +8,15 @@
 import { useEffect, useRef, useState } from "react";
 import type L from "leaflet";
 import { fetchMapExamples, type ExampleDataCenter, type HeatSource } from "../../api";
-import { DATASET } from "../../dataset";
 import { drawExampleDataCenters } from "./drawSite";
 import HeatSourcesPanel from "./HeatSourcesPanel";
 import { TEMP_CLASSES } from "./pfa";
 import OtherDataCenters from "./OtherDataCenters";
 
-/** What of the other sources is on the map: the data centers' layer (on at first, except on Blank) and the PfA's; the
+/** What of the other sources is on the map: the data centers' layer and the PfA's (both off until switched on); the
  * data centers of the local file, drawn without the one that is the site's own (`current`, its bubble shows it). */
 export function useOtherLayers(map: { current: L.Map | null }, examples: L.LayerGroup, current: string | null) {
-  const [dcs, setDcs] = useState(DATASET !== "sim_blank"); // as useSiteMap puts the layer on at first
+  const [dcs, setDcs] = useState(false); // as useSiteMap leaves the layer off at first
   const [industry, setIndustry] = useState(false);
   const [list, setList] = useState<ExampleDataCenter[]>([]);
   useEffect(() => void fetchMapExamples().then(setList, () => undefined), []);
@@ -30,6 +29,13 @@ export function useOtherLayers(map: { current: L.Map | null }, examples: L.Layer
     drawn.current = key;
     drawExampleDataCenters(examples, shown);
   }, [examples, list, current]);
+  // the layer control (top right) switches the same layer: the key's checkbox follows it
+  useEffect(() => {
+    const m = map.current;
+    const follow = (e: L.LayersControlEvent) => void (e.layer === examples && setDcs(e.type === "overlayadd"));
+    m?.on("overlayadd overlayremove", follow as L.LeafletEventHandlerFn);
+    return () => void m?.off("overlayadd overlayremove", follow as L.LeafletEventHandlerFn);
+  }, [map, examples]);
   const showDcs = (on: boolean) => {
     setDcs(on);
     const m = map.current;

@@ -43,9 +43,15 @@ def _entry(d: object) -> dict | None:
     return out
 
 
-def map_examples(path: Path) -> list[dict]:
+def map_examples(path: Path, fallback: Path | None = None) -> list[dict]:
     """The valid entries of the examples file (`Storage.map_examples_file`: `_local/map_examples.json`, or
-    `district_data/map_examples.json` from version_2 on); invalid ones are skipped; [] when missing or unreadable."""
+    `district_data/map_examples.json` from version_2 on); invalid ones are skipped; [] when unreadable.
+
+    Missing, the `fallback`'s (the Frankfurt example's public data centers, `config.EXAMPLE_DATA_CENTERS`): a fresh
+    install and the Space show them; a list saved once, even an empty one, is the user's from then on.
+    """
+    if fallback is not None and not path.exists():
+        path = fallback
     try:
         if path.stat().st_size > MAP_EXAMPLES_MAX_BYTES:
             return []

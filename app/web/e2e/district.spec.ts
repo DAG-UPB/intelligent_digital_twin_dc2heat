@@ -30,6 +30,15 @@ test.beforeEach(async ({ context }) => {
   await context.route("**/api/district/buildings?**", (r) => r.fulfill({ json: { truncated: false, buildings: [] } }));
 });
 
+/** The other data centers on the map: off at first (the map key, folded at first, switches them on). */
+async function showDcs(page: Page) {
+  const key = page.getByRole("region", { name: "Map key" });
+  await expect(key).toBeVisible(); // drawn: folded or open
+  const open = key.getByRole("button", { name: "Show the map key" });
+  if (await open.isVisible()) await open.click();
+  await page.getByRole("region", { name: "Map key" }).getByLabel("Other data centers").check();
+}
+
 // the page keeps loading while a test ends (the Quick analysis reads the site and the data center's data): a mocked
 // request answered after the end is not an error
 test.afterEach(async ({ page, context }) => {
@@ -187,6 +196,7 @@ test("site map: the quick analysis's forest as soccer fields in the Stadtwald, p
 test("site map: left for another page and back, the map is where it was, not centred anew", async ({ page }) => {
   await page.goto("/#/twin/map");
   await sinkCount(page);
+  await showDcs(page);
   const label = page.locator(".site__dc-label").first(); // an example data center's label: where the map is
   await expect(label).toBeVisible();
   const box = (await page.locator(".site__map").boundingBox())!;
@@ -201,6 +211,7 @@ test("site map: left for another page and back, the map is where it was, not cen
   await expect(page.locator(".site__map")).toHaveCount(0);
   await page.evaluate(() => (window.location.hash = "#/twin/map"));
   await sinkCount(page);
+  await showDcs(page);
   // within a pixel or two: the centre is kept as coordinates, the pixels round
   await expect.poll(async () => Math.abs(((await label.boundingBox())?.x ?? 0) - moved.x)).toBeLessThan(3);
   expect(Math.abs((await label.boundingBox())!.y - moved.y)).toBeLessThan(3);
@@ -212,6 +223,7 @@ test("site map: left for another page and back, the map is where it was, not cen
   await expect(page.locator(".site__map")).toHaveCount(0);
   await page.evaluate(() => (window.location.hash = "#/twin/map"));
   await sinkCount(page);
+  await showDcs(page);
   await expect.poll(async () => Math.abs(((await label.boundingBox())?.x ?? 0) - moved.x)).toBeLessThan(3);
   expect(Math.abs((await label.boundingBox())!.y - moved.y)).toBeLessThan(3);
 });
@@ -325,6 +337,8 @@ test("site map: built-in example data centers plus the machine-local ones, under
     await r.fulfill({ json: [local] });
   });
   await page.goto("/#/district/map");
+  await expect(page.locator(".site__dc-label")).toHaveCount(0); // off at first
+  await showDcs(page);
   const labels = page.locator(".site__dc-label");
   await expect(labels).toHaveCount(2);
   await expect(labels.filter({ hasText: "Plant <b>A</b> · 600 kW" })).toHaveCount(1); // escaped: shown as text
@@ -345,6 +359,7 @@ test("site map: a data center added by hand in Other heat sources: a click on th
   await page.getByRole("button", { name: "Show the map key" }).click(); // folded at first
   await page.getByRole("button", { name: "Other sources…" }).click();
   const win = page.getByRole("region", { name: "Other heat sources" });
+  await win.getByLabel("Data centers", { exact: true }).check(); // off at first
   await expect(win.getByText("Other data centers (0)")).toBeVisible();
   await win.getByRole("button", { name: "+ Data center" }).click();
   const box = (await page.locator(".site__map").boundingBox())!;
