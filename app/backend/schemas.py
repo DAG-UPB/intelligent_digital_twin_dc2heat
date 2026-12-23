@@ -609,6 +609,25 @@ class LatLon(BaseModel):
     lon: float = Field(ge=-180, le=180, description="Degrees")
 
 
+class StreetWay(BaseModel):
+    """One OpenStreetMap way and what it is (web osm.ts streetKind)."""
+
+    kind: Literal["road", "path", "sidewalk", "crossing"] = Field(
+        description="road; path (footway, cycleway, track, pedestrian area); a road's sidewalk or crossing, mapped as a way "
+        "of its own beside or across it (the heat network leaves those out: its pipe runs once, under the road)"
+    )
+    line: list[tuple[float, float]] = Field(description="[lat, lon] points; ways meet at a shared point")
+
+
+class Streets(BaseModel):
+    """The streets and paths around a site (streets.json, OpenStreetMap): where the Site map's heat network runs."""
+
+    about: str = Field(default="", description="What the file holds")
+    source: str = Field(description="Where the streets come from, with the licence (© OpenStreetMap contributors, ODbL)")
+    bbox: tuple[float, float, float, float] = Field(description="The box they were fetched for: south, west, north, east")
+    ways: list[StreetWay] = Field(description="The ways")
+
+
 class Site(BaseModel):
     """site.json. Unknown keys are dropped: old files with "blocks" still load (without them)."""
 
@@ -650,25 +669,16 @@ class Site(BaseModel):
         description="Site map: the heat network's heat-pump station where it was placed by hand (none: where the plan puts "
         "it; web pages/district/HeatNetwork.tsx)",
     )
-
-
-class StreetWay(BaseModel):
-    """One OpenStreetMap way and what it is (web osm.ts streetKind)."""
-
-    kind: Literal["road", "path", "sidewalk", "crossing"] = Field(
-        description="road; path (footway, cycleway, track, pedestrian area); a road's sidewalk or crossing, mapped as a way "
-        "of its own beside or across it (the heat network leaves those out: its pipe runs once, under the road)"
+    network_params: dict[str, Any] | None = Field(
+        default=None,
+        description="Site map: the heat network's assumptions (prices, temperatures, lives; web pages/district/networkCost.ts "
+        "NetworkParams; none: the defaults)",
     )
-    line: list[tuple[float, float]] = Field(description="[lat, lon] points; ways meet at a shared point")
-
-
-class Streets(BaseModel):
-    """The streets and paths around a site (streets.json, OpenStreetMap): where the Site map's heat network runs."""
-
-    about: str = Field(default="", description="What the file holds")
-    source: str = Field(description="Where the streets come from, with the licence (© OpenStreetMap contributors, ODbL)")
-    bbox: tuple[float, float, float, float] = Field(description="The box they were fetched for: south, west, north, east")
-    ways: list[StreetWay] = Field(description="The ways")
+    network_streets: Streets | None = Field(
+        default=None,
+        description="Site map: the streets the heat network was planned on, fetched from OpenStreetMap (ODbL) and kept with "
+        "the site so the network plans the same again (none: the data center's streets.json, or OpenStreetMap on a click)",
+    )
 
 
 class Weather(BaseModel):

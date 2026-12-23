@@ -3,6 +3,20 @@
 Newest first, one entry per change: the date, who (person · agent), the area, what changed and why, the files, the
 checks run (and what could not be checked), what stays open. Keep it short; the details are in the code and the docs.
 
+## 2026-12-23 · owner · Claude · The heat network is kept with the site and in a project file
+
+- Why: a saved case or project lost its heat network: the streets fetched from OpenStreetMap were never saved and
+  the network's assumptions stayed in one browser, so the network planned differently (or not at all) elsewhere.
+- `site.json` gets `network_params` (the card's assumptions) and `network_streets` (the OpenStreetMap streets it
+  was planned on), beside `network_station` (`schemas.py` `Site`, `api/site.ts`). The card writes them into the site
+  (`HeatNetwork.tsx` `onParams` / `onStreets`, `SitePage.tsx`): unsaved edits until Save, in a project file with
+  the site, and so in the public demo's download too. A site with them plans on them (`useNetworkData.ts`); without,
+  as before (the data center's streets.json, this browser's assumptions). The pipes themselves stay computed.
+- Checks: ruff, fast pytest (902, new `test_the_heat_network_is_kept_with_the_site_and_in_a_project`), typecheck,
+  lint, vitest (746), build; by hand on 7612: a site with kept streets and `years: 25` plans on them ("Streets: kept
+  with the site", "NPV, 25 years"). Not checked: a real OpenStreetMap fetch (no request sent).
+- Open: an own weather year (CSV) stays in the browser.
+
 ## 2026-12-23 · owner · Claude · The public demo (Space) stores nothing a visitor enters
 
 - Why: the Space is one server for all visitors; a saved site, the other-data-center list or a saved project was

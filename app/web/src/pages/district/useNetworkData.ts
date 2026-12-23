@@ -13,7 +13,10 @@ import { areaBuildingsOf } from "./loadAreaBuildings";
 import { areasAsBuildings, tiles } from "./waermeatlas";
 
 export function useNetworkData(site: Site | null, planned: boolean) {
-  const [streets, setStreets] = useState<{ ways: StreetWay[]; from: string } | null>(null);
+  const [fetched, setStreets] = useState<{ ways: StreetWay[]; from: string } | null>(null);
+  // the streets kept with the site (fetched once from OpenStreetMap, saved): the network plans on them again
+  const kept = site?.network_streets;
+  const streets = useMemo(() => fetched ?? (kept ? { ways: kept.ways, from: "kept with the site, © OpenStreetMap contributors (ODbL)" } : null), [fetched, kept]);
   const [noStreets, setNoStreets] = useState<string | null>(null); // why none are stored: then OpenStreetMap on a click
   // the site as it was 200 ms ago: typing a power or adding sinks in a row plans once
   const [typed, setTyped] = useState(site);

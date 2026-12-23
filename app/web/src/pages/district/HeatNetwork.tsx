@@ -12,13 +12,13 @@
  * (networkLayer.ts: the water moving in the pipes, the buildings' heat, the station's load). The station can be
  * dragged, and the plan follows it. The streets are the example's (streets.json) or, on a click, OpenStreetMap's. With
  * the Wärmeatlas imported, the streets' heat line density of the box is loaded too (tile by tile, from the local import)
- * and the pipes prefer the dense streets (network.ts densityPull). The user's assumptions and a moved station are kept
- * in this browser; the moved station goes into the site too (`onStation`, kept with Save: a case opens with its station
- * where it was placed).
+ * and the pipes prefer the dense streets (network.ts densityPull). The user's assumptions, a moved station and the
+ * streets fetched from OpenStreetMap go into the site (`onStation`, `onParams`, `onStreets`; kept with Save and in a
+ * project file: a case opens with the same network); the assumptions also stay in this browser for sites without any.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
-import { fetchStreets, type Site } from "../../api";
+import { fetchStreets, type Site, type Streets } from "../../api";
 import { DATASET } from "../../dataset";
 import { demandEntries, hottestIncluded } from "../../lib/demand";
 import { errorMessage } from "../../lib/errors";
@@ -59,6 +59,8 @@ export default function HeatNetwork({
   onShown,
   onMap = true,
   onStation,
+  onParams,
+  onStreets,
   show,
   onShow,
 }: {
@@ -69,6 +71,8 @@ export default function HeatNetwork({
   onShown?: (supplied: Set<string> | null) => void;
   onMap?: boolean; // false: planned, but not drawn (another step of the panel is shown)
   onStation?: (at: { lat: number; lon: number } | null) => void; // the station moved by hand (null: back to the plan's), into the site
+  onParams?: (params: NetworkParams) => void; // the assumptions changed, into the site
+  onStreets?: (streets: Streets) => void; // streets fetched from OpenStreetMap, into the site
   show: boolean; // drawn on the map (its "On the map", and the panel's "Show all")
   onShow: (show: boolean) => void;
 }) {
@@ -76,7 +80,10 @@ export default function HeatNetwork({
   const [error, setError] = useState<string | null>(null);
   const [planned, setPlanned] = useState(false);
   const [station, setStationState] = useState<{ lat: number; lon: number } | null>(() => readJson(stationKey(), null));
-  const [params, setParamsState] = useState<NetworkParams>(() => wholeYears({ ...DEFAULT_PARAMS, ...readJson<Partial<NetworkParams>>(PARAMS_KEY, {}) }));
+  const [localParams, setParamsState] = useState<NetworkParams>(() => wholeYears({ ...DEFAULT_PARAMS, ...readJson<Partial<NetworkParams>>(PARAMS_KEY, {}) }));
+  // the site's own assumptions win (a saved case or project); a site without any takes this browser's
+  const siteParams = site?.network_params;
+  const params = useMemo(() => (siteParams ? wholeYears({ ...DEFAULT_PARAMS, ...(siteParams as Partial<NetworkParams>) }) : localParams), [siteParams, localParams]);
   const [panel, setPanel] = useState<"details" | "costs" | null>(null); // the bigger panel open over the page
   const [hour, setHour] = useState<number | null>(null); // the hour shown (null: the coldest day's evening)
   const weather = useWeatherYear(); // the year every hour is computed on (weatherYear.ts)
@@ -96,6 +103,7 @@ export default function HeatNetwork({
     const p = wholeYears(typed); // the horizon and the lives in whole years: what the cash flows count and the labels say
     setParamsState(p);
     writeJson(PARAMS_KEY, p);
+    onParams?.(p);
   };
 
   const { streets, setStreets, noStreets, setNoStreets, inputs, src, box, lines, heatLines } = useNetworkData(site, planned);
@@ -207,14 +215,15 @@ export default function HeatNetwork({
     void start();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- start reads the latest state; once per page
   }, [open, site, planned, busy]);
-  /** The streets of the sinks' box from OpenStreetMap (Overpass): only on this click; kept on this page, never saved. */
+  /** The streets of the sinks' box from OpenStreetMap (Overpass): only on this click; into the site (onStreets), kept with Save. */
   const fromOsm = async () => {
     if (!box) return;
     setError(null);
     setBusy("Asking OpenStreetMap for the streets… (up to 75 s)");
     try {
       const ways = await streetsIn(box);
-      setStreets({ ways, from: "from OpenStreetMap just now (not saved), © OpenStreetMap contributors (ODbL)" });
+      setStreets({ ways, from: "from OpenStreetMap just now (kept with the site on Save), © OpenStreetMap contributors (ODbL)" });
+      onStreets?.({ about: "Streets for the heat network", source: "© OpenStreetMap contributors (ODbL)", bbox: box, ways });
       setNoStreets(null);
       setPlanned(true);
     } catch (e) {

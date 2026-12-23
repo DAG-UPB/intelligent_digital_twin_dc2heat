@@ -79,6 +79,8 @@ export interface Site {
   heat_components?: Record<string, string> | null; // Heat distribution: the component replacing a part's formula (pages/heat/partComponents.ts)
   twin_model?: string | null; // the trained model this structure's part runs in Heat Matching (each structure its own site.json)
   network_station?: { lat: number; lon: number } | null; // Site map: the heat network's HP station placed by hand (HeatNetwork.tsx)
+  network_params?: Record<string, unknown> | null; // Site map: the heat network's assumptions (networkCost.ts NetworkParams)
+  network_streets?: Streets | null; // Site map: the streets the network was planned on (OpenStreetMap), kept with the site
 }
 
 /** Hourly outdoor temperature at the site (Open-Meteo, cached by the backend). */

@@ -52,6 +52,8 @@ def test_site_defaults(client: TestClient, api: str) -> None:
         "heat_components": None,
         "twin_model": None,
         "network_station": None,
+        "network_params": None,
+        "network_streets": None,
     }
 
 
@@ -67,6 +69,19 @@ def test_site_keeps_the_heat_network_station_placed_by_hand(client: TestClient, 
     saved = client.put(f"{api}/site", json={**SITE, "network_station": {"lat": 52.005, "lon": 13.004}}).json()
     assert saved["network_station"] == {"lat": 52.005, "lon": 13.004}
     assert client.put(f"{api}/site", json={**SITE, "network_station": {"lat": 91, "lon": 0}}).status_code == 422
+
+
+def test_the_heat_network_is_kept_with_the_site_and_in_a_project(client: TestClient, api: str) -> None:
+    """The network plans the same again from a saved site or project: its assumptions and its OpenStreetMap streets."""
+    streets = {"about": "", "source": "© OpenStreetMap contributors (ODbL)", "bbox": [52.0, 13.0, 52.01, 13.01]}
+    streets["ways"] = [{"kind": "road", "line": [[52.0, 13.0], [52.01, 13.01]]}]
+    params = {"supplyC": 70, "years": 30}
+    saved = client.put(f"{api}/site", json={**SITE, "network_params": params, "network_streets": streets}).json()
+    assert saved["network_params"] == params and saved["network_streets"]["ways"][0]["line"] == [[52.0, 13.0], [52.01, 13.01]]
+    site_in_project = json.loads(client.get(f"{api}/project").json()["files"]["site.json"]["text"])
+    assert site_in_project["network_params"] == params and site_in_project["network_streets"] == saved["network_streets"]
+    bad = {**streets, "ways": [{"kind": "motorway", "line": []}]}
+    assert client.put(f"{api}/site", json={**SITE, "network_streets": bad}).status_code == 422
 
 
 def test_old_site_with_blocks_still_loads(client: TestClient, dataset_dir: Path, api: str) -> None:

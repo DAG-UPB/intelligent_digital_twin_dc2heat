@@ -600,6 +600,8 @@ export default function SitePage() {
             onShown={setNetShown}
             onMap={only !== "source" && only !== "sink"}
             onStation={(at) => update((s) => ({ ...s, network_station: at }))}
+            onParams={(p) => update((s) => ({ ...s, network_params: { ...p } }))}
+            onStreets={(st) => update((s) => ({ ...s, network_streets: st }))}
             show={showNet}
             onShow={setShowNet}
           />
