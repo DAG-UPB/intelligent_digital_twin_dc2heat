@@ -696,6 +696,17 @@ class Project(BaseModel):
     files: dict[str, dict[str, str]] = Field(description='path in the dataset folder -> {"text": ...} or {"base64": ...} (.npz)')
 
 
+class NewDataCenterRequest(BaseModel):
+    """A new data center in the data version open, without measurements yet (a site to plan), maybe from a project."""
+
+    name: str = Field(min_length=1, max_length=120, description='Its name, e.g. "Solmsstraße 18 · Frankfurt"')
+    id: str | None = Field(default=None, description="Its id (folder name: a-z, 0-9, _); from the name if not given")
+    kind: Literal["real", "simulation", "testbed"] = "real"
+    project: Project | None = Field(
+        default=None, description="A saved project file (of any data center) whose site, graphs and models it starts with"
+    )
+
+
 class UiState(BaseModel):
     """What the user is looking at, as the page reports it."""
 

@@ -122,3 +122,22 @@ test("the whole twin's button, beside the three parts it is made of, opens its s
   await expect(twin).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("button", { name: "Operation", exact: true })).toBeVisible();
 });
+
+test("Open project with another data center's file offers it as a new data center (POST mocked)", async ({ page }) => {
+  let sent: { name?: string; kind?: string; project?: { dataset?: string } } | null = null;
+  await page.route("**/api/data-versions/new", async (r) => {
+    sent = r.request().postDataJSON();
+    await r.fulfill({ json: { id: "sim_1", name: "Solms", files: 1 } }); // an existing one: the app reloads into it
+  });
+  await page.goto("/#/district/map");
+  const project = { format: "dc-twin-project", version: 1, dataset: "someone_elses_dc", files: { "site.json": { text: "{}" } } };
+  await page.locator('input[type="file"][accept^=".json"]').first().setInputFiles({ name: "solms_projekt.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(project)) });
+  const dialog = page.getByRole("dialog", { name: "New data center" });
+  await expect(dialog).toContainText("From solms_projekt.json");
+  await expect(dialog.getByRole("textbox").first()).toHaveValue("solms projekt");
+  await dialog.getByRole("textbox").first().fill("Solmsstraße 18");
+  await dialog.getByRole("button", { name: "Make data center" }).click();
+  await expect.poll(() => sent?.name).toBe("Solmsstraße 18");
+  expect(sent!.kind).toBe("real");
+  expect(sent!.project?.dataset).toBe("someone_elses_dc");
+});

@@ -5,6 +5,8 @@ from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parent.parent
 # the Site map's other data centers while a data folder has no list of its own (public pages, each with its source)
+# what a new data center without measurements starts from (POST /api/data-versions/new): the Blank example
+NEW_DATA_CENTER_TEMPLATE = APP_DIR / "data" / "sim_blank"
 EXAMPLE_DATA_CENTERS = APP_DIR / "examples" / "frankfurt_heat_sources" / "data_centers.json"
 DATA_DIR = APP_DIR / "data"
 # Shared data versions: a per-machine symlink to the user's data folder (scripts/link-data.sh), git-ignored.

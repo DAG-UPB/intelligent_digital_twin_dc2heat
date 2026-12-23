@@ -48,8 +48,9 @@ def _is_dexpi(path: Path) -> bool:
 
 
 def id_from(name: str) -> str:
-    """A data-center id from a folder name: "DC 3 (Hall B)" -> "dc_3_hall_b"."""
-    clean = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+    """A data-center id from a folder name: "DC 3 (Hall B)" -> "dc_3_hall_b", "Solmsstraße" -> "solmsstrasse"."""
+    german = name.lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
+    clean = re.sub(r"[^a-z0-9]+", "_", german).strip("_")
     return (clean if clean[:1].isalpha() else f"dc_{clean}")[:48] or "dc"
 
 
@@ -131,3 +132,33 @@ def import_folder(folder: Path, storage: Storage, dc: str, name: str, kind: str)
         "graphs": [Path(g).name for g in found["graphs"]] or [files.CAUSAL_GRAPH],
         "drawing": str(folder / found["drawing"]) if found["drawing"] else None,
     }
+
+
+def new_data_center(storage: Storage, dc: str, name: str, kind: str, template: Path, template_data: list[Path]) -> dict:
+    """A data center without measurements of its own yet: a site to plan (its place, its heat consumers, a P&ID to
+    draw), started from a template (the Blank example: inputs and outputs only, and its empty hours of data, so every
+    page opens). Its data where delivered data goes, dataset.json (named), the graphs, site.json and the drawn
+    construct in its own folder; nothing else of the template. ValueError when the id is taken; then nothing is left."""
+    if not DC_ID.fullmatch(dc):
+        raise ValueError("The id is lower-case letters, digits and _, starting with a letter (up to 48)")
+    if kind not in KINDS:
+        raise ValueError(f"kind is one of {', '.join(KINDS)}")
+    data_dir, own_dir = storage.data_dir(dc), storage.dataset_dir(dc)
+    if dc in storage.dataset_ids() or data_dir.exists() or own_dir.exists():
+        raise ValueError(f"There already is a data center {dc!r} in this data version: choose another id")
+    try:
+        data_dir.mkdir(parents=True)
+        own_dir.mkdir(parents=True, exist_ok=True)
+        for i, src in enumerate(template_data):  # its own name: the template's file name says Blank
+            shutil.copy2(src, data_dir / f"df_{dc}{f'_{i + 1}' if i else ''}.parquet")
+        config = files.read_json(template / files.DATASET_CONFIG) if (template / files.DATASET_CONFIG).is_file() else {}
+        files.write_atomic(own_dir / files.DATASET_CONFIG, json.dumps({**config, "name": name, "kind": kind}, indent=2))
+        for src in sorted(template.glob("causal_graph*.json")) + [template / "site.json", template / "pid_construct.json"]:
+            if src.is_file():
+                shutil.copy2(src, own_dir / src.name)
+    except Exception:
+        shutil.rmtree(data_dir, ignore_errors=True)
+        if own_dir != data_dir:
+            shutil.rmtree(own_dir, ignore_errors=True)
+        raise
+    return {"id": dc}

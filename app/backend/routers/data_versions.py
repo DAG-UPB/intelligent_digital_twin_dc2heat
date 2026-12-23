@@ -1,10 +1,12 @@
 """Data folders: the version folders of the user's data root and the examples; switch between them, or re-link the root."""
 
+import json
 from pathlib import Path
 
 import anyio.to_thread
 from fastapi import APIRouter, HTTPException, Request
 
+from .. import config
 from ..core import data_versions as dv
 from ..core import import_folder as imp
 from ..core.limits import PID_MAX_BYTES
@@ -16,9 +18,11 @@ from ..schemas import (
     FolderListing,
     FolderScan,
     ImportFolderRequest,
+    NewDataCenterRequest,
     PickedFolder,
 )
 from .pid import store_drawing
+from .project import decode_project, write_project
 
 router = APIRouter(prefix="/api/data-versions", tags=["datasets"])
 
@@ -124,6 +128,34 @@ def scan_folder(path: str):
         return imp.scan(Path(path).expanduser())
     except (ValueError, OSError) as exc:
         raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/new", summary="Make a new data center (no measurements yet), maybe from a project file")
+def new_data_center(body: NewDataCenterRequest, request: Request, registry: Registry):
+    """A new data center in the data version open, for a site to plan before there is data: started from the Blank
+    example (inputs and outputs only, its empty hours), named; with `project` (a saved project file, of any data
+    center) its site, graphs, equations and models are the project's. Then it is listed like any data center (pick it
+    under Systems). An existing data center is never overwritten; not into the examples folder (the repo's)."""
+    if request.app.state.data_version == dv.LOCAL:
+        raise HTTPException(400, "Open one of your data folder's versions first: the examples belong to the repo")
+    dc = body.id or imp.id_from(body.name)
+    try:
+        decoded = decode_project(body.project) if body.project else {}
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    if "dataset.json" in decoded:  # the project's settings, under the new name and kind
+        settings = json.loads(decoded["dataset.json"])
+        decoded["dataset.json"] = json.dumps({**settings, "name": body.name, "kind": body.kind}, indent=2).encode()
+    template = config.NEW_DATA_CENTER_TEMPLATE
+    try:
+        imp.new_data_center(registry.storage, dc, body.name, body.kind, template, sorted(template.glob("*.parquet")))
+    except (ValueError, OSError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+    registry.discover()
+    if decoded:
+        write_project(registry.datasets[dc], decoded)
+        registry.discover()
+    return {"id": dc, "name": body.name, "files": len(decoded)}
 
 
 @router.post("/import", summary="Add a data center from a folder")

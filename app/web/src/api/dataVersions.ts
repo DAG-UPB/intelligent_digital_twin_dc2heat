@@ -64,6 +64,11 @@ export interface ImportedDataCenter {
   graphs: string[];
   pid: { components: number; error?: string } | null;
 }
+/** A new data center without measurements yet (a site to plan), from the Blank example; with `project` (a saved project file of
+ * any data center) its site, graphs, equations and models. */
+export const newDataCenter = (body: { name: string; id?: string; kind?: string; project?: unknown }) =>
+  postJson<{ id: string; name: string; files: number }>("/api/data-versions/new", body, "Could not make the data center");
+
 /** Add the folder as a new data center of the data version open (the folder itself is not changed). */
 export const importDataCenter = (body: { path: string; id: string; name: string; kind: string; read_pid: boolean }) =>
   postJson<ImportedDataCenter>("/api/data-versions/import", body, "Could not add the data center");

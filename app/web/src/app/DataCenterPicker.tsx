@@ -12,9 +12,11 @@ import { STRUCTURES } from "../lib/modelCatalog";
 import { TABS } from "./routes";
 import { caseOn, caseShort, EXAMPLE_CASES, pickCase, pickedCase, removeCase, reopened, saveCase, savedCases, type Case } from "./cases";
 import { AddDataCenterDialog } from "./AddDataCenterDialog";
+import { NewDataCenterDialog } from "./NewDataCenterDialog";
 
 export const LOCAL = "local";
 const ADD = "__add_data_center__";
+const NEW = "__new_data_center__";
 const KIND_LABEL: Record<string, string> = { simulation: "Simulations", testbed: "Testbed", real: "Real data centers" };
 
 /** A version's own name (its project.json), else "version_2" → "Version 2"; "local" → "Examples". */
@@ -238,6 +240,7 @@ function SystemPicker({
   onPick: (id: string) => void;
 }) {
   const [adding, setAdding] = useState(false);
+  const [making, setMaking] = useState(false);
   const folder = project?.current ?? LOCAL;
   const current = project?.folders[folder]?.find((d) => d.id === value);
   const full = current?.name ?? value;
@@ -250,7 +253,7 @@ function SystemPicker({
       </span>
       <select
         value={value}
-        onChange={(e) => (e.target.value === ADD ? setAdding(true) : onPick(e.target.value))}
+        onChange={(e) => (e.target.value === ADD ? setAdding(true) : e.target.value === NEW ? setMaking(true) : onPick(e.target.value))}
         aria-label={label}
         title={`${label}: ${versionLabel(folder, project?.names)} › ${full} · ${model}`}
       >
@@ -269,11 +272,13 @@ function SystemPicker({
             ))}
         {project?.linked && folder !== LOCAL && (
           <optgroup label="Project">
+            <option value={NEW}>New data center (no data yet)…</option>
             <option value={ADD}>Add a data center from a folder…</option>
           </optgroup>
         )}
       </select>
       {adding && <AddDataCenterDialog version={versionLabel(folder, project?.names)} onClose={() => setAdding(false)} />}
+      {making && <NewDataCenterDialog version={versionLabel(folder, project?.names)} onClose={() => setMaking(false)} />}
     </div>
   );
 }

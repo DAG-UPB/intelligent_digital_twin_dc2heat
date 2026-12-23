@@ -145,7 +145,11 @@ save_construct whole; view_construct / save_view_construct / copy_view for a vie
 is a dry run of what a drawing would hold. Names shown: set_variable_names (written at once; tools keep the own names).
 A variable without data is ui_do add_variable; a new column from the data is add_prepared; delete_variable deletes
 either (delivered data never). set_kpi says which are IT, cooling, other facility power and reused heat [writes];
-import_data_center adds a data center from a folder (scan_folder first) [writes]. Equations use the app's language:
+import_data_center adds a data center from a folder with measured data (scan_folder first) [writes]. A new case
+without data yet (a site to plan: an address, its consumers): new_data_center {name} [writes] makes its own data
+center (from Blank; with {project} a saved project file of any data center, e.g. one you built on Blank), then
+ui_do open_dataset it and work there; never leave a case only in Blank or only as a project file (it opens nowhere
+else). Needs one of the data folder's versions open (list_data_versions), not the examples. Equations use the app's language:
 check_equation before save_equations. Components (heat pumps, HEX, storage): list_components, check_component,
 simulate_component, fit_component. A trained model's what-if: simulate {start, steps, interventions, drivers} (drivers:
 another weather or demand series for the model's drivers, get_model lists them).

@@ -3,6 +3,21 @@
 Newest first, one entry per change: the date, who (person · agent), the area, what changed and why, the files, the
 checks run (and what could not be checked), what stays open. Keep it short; the details are in the code and the docs.
 
+## 2026-12-23 · owner · Claude · New data center without data (page and MCP), a project opens as a new data center
+
+- Why: a case built by an assistant on Blank (a site at an address with its consumers) could only be saved as a project
+  file of Blank; nothing could open it as a data center of its own (`import_data_center` needs measured data,
+  `open_project` only replaces the same dataset).
+- `POST /api/data-versions/new` {name, id?, kind, project?} (MCP `new_data_center`): a data center in the version open,
+  started from the Blank example (`config.NEW_DATA_CENTER_TEMPLATE`, `core/import_folder.py` `new_data_center`); with a
+  project file of any data center its site, graphs, equations, models (`routers/project.py` `decode_project` /
+  `write_project`, shared with Open project). Refused in the examples folder; never over an existing one.
+- Page: Data center menu › *New data center (no data yet)…* (`app/NewDataCenterDialog.tsx`); *Open project* with another
+  data center's file opens that dialog instead of failing. Ids from names write ä ö ü ß as ae oe ue ss (`id_from`).
+- MCP guide: when to use it (never leave a case only in Blank or only as a project file).
+- Checks: ruff, fast pytest (900), typecheck, lint, vitest (746), build, docs; e2e shell-help on 7612: the new test
+  passes; *a fresh browser opens blank; … loads Case 1* fails, also before this change (open).
+
 ## 2026-12-22 · owner · Claude · Site map: Case 1's other data centers on the Space, off until ticked
 
 - `GET /api/district/examples` answers the Frankfurt example's 23 data centers (`config.EXAMPLE_DATA_CENTERS`) while

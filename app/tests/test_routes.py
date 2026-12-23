@@ -52,6 +52,7 @@ ROUTES: list = [
     ("GET", "/api/data-versions/scan", {"params": {"path": "/no/such/folder"}}, 400),
     # the test app is on the examples: nothing is imported into the repo's folder
     ("POST", "/api/data-versions/import", {"json": {"path": "/no/such", "id": "dc_x", "name": "x"}}, 400),
+    ("POST", "/api/data-versions/new", {"json": {"name": "x"}}, 400),  # the examples folder: refused
     ("GET", "/api/datasets/{d}/pid.png", {}, 200),
     ("GET", "/api/datasets/{d}/data", {"params": {"columns": "u,y"}}, 200),
     ("GET", "/api/datasets/{d}/summary", {}, 200),

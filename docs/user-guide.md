@@ -48,6 +48,8 @@ Each page picks its own **data center** among the project's, in the **Data cente
 
 New to the app? Start with **Simulation 1 · with heat exchangers**, which has everything filled in.
 
+**New data center (no data yet)…** (at the end of the Data center menu, in one of your data folder's versions) makes a data center for a site to plan before there are measurements: give it a name, place it and its heat consumers on the Site map, draw its plant; its data comes later. *Start from a project file* takes a saved project (of any data center) as its site, graphs, equations and models. **Open project** with a project of another data center offers the same: it opens as a new data center instead of replacing the one on screen.
+
 **Add a data center from a folder…** (at the end of the Data center menu, in one of your data folder's versions) takes a folder of a new data center or project: its data files (.parquet or .csv, also one folder down), its P&ID (a DEXPI .xml, an SVG or a PDF), and its dataset.json and causal graphs if it has them. The dialog lists what it found; *Add data center* copies it into the version open (the data as delivered, the rest next to it), reads the P&ID into its physical structure, makes a starter causal graph with every variable when there is none, and opens it. The folder itself is not changed, and an existing data center is never overwritten.
 
 The top bar's right side has, in order: **Home** (the house), **Connect AI**, the project menu with **Save / Open project** beside it (chapter 9), the colour palette (three swatches), the light/dark toggle and **?** (help). They are pill buttons; Save and Open show only their icons until the bar has room for their names (hover for the name).

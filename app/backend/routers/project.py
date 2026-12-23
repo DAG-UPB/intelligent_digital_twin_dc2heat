@@ -115,17 +115,14 @@ def _check(rel: str, raw: bytes) -> None:
         parse_graph(doc)  # every other JSON file of a structure's folder is a causal graph
 
 
-@router.post("/{dataset_id}/project", summary="Open a project (replaces its files)")
-def open_project(meta: Dataset, body: Project):
-    """Replace the project files with the document's; the current ones move to .backup/{time}/."""
-    d = meta.directory
+def decode_project(body: Project) -> dict[str, bytes]:
+    """The project's files, decoded and checked (ValueError naming the first that is not allowed or would break the
+    app once written: every file is checked before any is written, so a bad one leaves the folder as it was)."""
     if body.format != FORMAT:
-        raise HTTPException(400, "Not a project file of this app")
-    if body.dataset != meta.id:
-        raise HTTPException(400, f"This project belongs to dataset '{body.dataset}', not '{meta.id}'")
+        raise ValueError("Not a project file of this app")
     bad = [p for p in body.files if not ALLOWED.fullmatch(p) or ".." in p]
     if bad:
-        raise HTTPException(400, f"Unexpected files in the project: {bad[:5]}")
+        raise ValueError(f"Unexpected files in the project: {bad[:5]}")
     decoded = {}
     for rel, content in body.files.items():
         if Path(rel).name == RECIPE:  # an older export's recipe: the prepared values it describes are not in it
@@ -133,21 +130,42 @@ def open_project(meta: Dataset, body: Project):
         try:
             decoded[rel] = base64.b64decode(content["base64"], validate=True) if "base64" in content else content["text"].encode()
         except (KeyError, ValueError) as exc:
-            raise HTTPException(400, f"Unreadable file in the project: {rel}") from exc
+            raise ValueError(f"Unreadable file in the project: {rel}") from exc
         try:
-            _check(rel, decoded[rel])  # every file before any is written: a bad one leaves the folder as it was
+            _check(rel, decoded[rel])
         except ValueError as exc:
-            raise HTTPException(400, f"{rel} in the project: {exc}") from exc
+            raise ValueError(f"{rel} in the project: {exc}") from exc
+    return decoded
+
+
+def write_project(meta: DatasetMeta, decoded: dict[str, bytes]) -> None:
+    """Write a project's (decoded) files into the data center's places."""
+    for rel, raw in decoded.items():
+        structure = STRUCTURE_FILE.fullmatch(rel)
+        target = meta.storage.work_dir(meta.id) / structure[1] if structure else meta.file(rel)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        write_atomic(target, raw)
+    migrate_legacy_graph(meta.directory)  # a project from an old folder may hold only graph_manual.json
+
+
+@router.post("/{dataset_id}/project", summary="Open a project (replaces its files)")
+def open_project(meta: Dataset, body: Project):
+    """Replace the project files with the document's; the current ones move to .backup/{time}/. A project of another
+    data center is refused: open it as a new data center (POST /api/data-versions/new with the project)."""
+    d = meta.directory
+    if body.dataset != meta.id:
+        raise HTTPException(
+            400, f"This project belongs to dataset '{body.dataset}', not '{meta.id}': open it as a new data center instead"
+        )
+    try:
+        decoded = decode_project(body)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
     # back up what is there now, then replace it with the project's files
     backup = d / BACKUP_DIR / backup_stamp()
     for rel, path in _project_files(meta).items():
         (backup / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(path), str(backup / rel))
-    for rel, raw in decoded.items():
-        structure = STRUCTURE_FILE.fullmatch(rel)
-        target = meta.storage.work_dir(meta.id) / structure[1] if structure else meta.file(rel)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        write_atomic(target, raw)
-    migrate_legacy_graph(d)  # a project from an old folder may hold only graph_manual.json
+    write_project(meta, decoded)
     return {"files": len(decoded), "backup": backup.relative_to(d).as_posix()}

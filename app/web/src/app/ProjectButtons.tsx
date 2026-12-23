@@ -1,15 +1,17 @@
 /** Save the project state into the data folder (a new file per save, a history), or open a saved one (replaces the
- * current project, which is backed up). */
+ * current project, which is backed up); a project of another data center opens as a new data center (NewDataCenterDialog). */
 import { useRef, useState } from "react";
 import { openProject, saveProject } from "../api";
 import { DATASET } from "../dataset";
 import { errorMessage } from "../lib/errors";
+import { NewDataCenterDialog } from "./NewDataCenterDialog";
 
 export default function ProjectButtons() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [asNew, setAsNew] = useState<{ file: string; doc: unknown } | null>(null);
 
   const save = async () => {
     setBusy(true);
@@ -29,6 +31,7 @@ export default function ProjectButtons() {
     setError(null);
     try {
       const project = JSON.parse(await file.text());
+      if (project?.dataset && project.dataset !== DATASET) return setAsNew({ file: file.name, doc: project }); // another data center's
       if (!confirm(`Open "${file.name}"? It replaces the current site, graphs, equations and models (they are kept in a backup).`)) return;
       setBusy(true);
       await openProject(DATASET, project);
@@ -61,6 +64,7 @@ export default function ProjectButtons() {
           if (f) open(f);
         }}
       />
+      {asNew && <NewDataCenterDialog version="the data folder version open" project={asNew} onClose={() => setAsNew(null)} />}
       {saved && (
         <button role="status" className="topbar__error topbar__notice" title="Click to dismiss" onClick={() => setSaved(null)}>
           {saved}

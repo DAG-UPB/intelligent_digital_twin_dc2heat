@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
+from backend import config
 from backend.app import create_app
 from backend.core import import_folder as imp
 from backend.routers import pid as pid_router
@@ -116,3 +117,57 @@ def test_a_drawing_above_the_upload_limit_is_not_read_on_import(tmp_path, monkey
     c, _ = _app(tmp_path)
     r = c.post("/api/data-versions/import", json={"path": str(src), "id": "dc_big", "name": "Big"})
     assert r.status_code == 200 and "too large" in r.json()["pid"]["error"]
+
+
+def _project(dataset: str = "some_other_dc") -> dict:
+    """A saved project of another data center: its site (a data center and one consumer) and a graph."""
+    site = json.loads((config.NEW_DATA_CENTER_TEMPLATE / "site.json").read_text())
+    site["source"] = {"id": "dc", "name": "DC", "lat": 50.1, "lon": 8.6, "power_kw": 2000, "temp_c": 30}
+    graph = {"targets": {"y": []}, "link_strengths": {}}
+    return {
+        "format": "dc-twin-project",
+        "dataset": dataset,
+        "files": {
+            "site.json": {"text": json.dumps(site)},
+            "causal_graph.json": {"text": json.dumps(graph)},
+            "dataset.json": {"text": json.dumps({"name": "Blank", "kind": "simulation", "blank": True})},
+        },
+    }
+
+
+def test_a_new_data_center_without_data_starts_from_blank_and_opens(tmp_path):
+    c, version = _app(tmp_path)
+    r = c.post("/api/data-versions/new", json={"name": "Solmsstraße 18 · Frankfurt"})
+    assert r.status_code == 200, r.text
+    assert r.json() == {"id": "solmsstrasse_18_frankfurt", "name": "Solmsstraße 18 · Frankfurt", "files": 0}
+    listed = {d["id"]: d for d in c.get("/api/datasets").json()["datasets"]}
+    new = listed["solmsstrasse_18_frankfurt"]
+    assert new["config"]["name"] == "Solmsstraße 18 · Frankfurt" and new["config"]["kind"] == "real"
+    assert new["row_count"] > 0  # Blank's empty hours: every page opens
+    assert c.get("/api/datasets/solmsstrasse_18_frankfurt/site").status_code == 200
+    assert c.post("/api/data-versions/new", json={"name": "x", "id": "solmsstrasse_18_frankfurt"}).status_code == 400  # taken
+
+
+def test_a_project_of_another_data_center_opens_as_a_new_one(tmp_path):
+    c, _ = _app(tmp_path)
+    r = c.post("/api/data-versions/new", json={"name": "Solms", "id": "solms", "project": _project()})
+    assert r.status_code == 200, r.text
+    assert r.json()["files"] == 3
+    site = c.get("/api/datasets/solms/site").json()
+    assert site["source"]["power_kw"] == 2000
+    config = {d["id"]: d for d in c.get("/api/datasets").json()["datasets"]}["solms"]["config"]
+    assert config["name"] == "Solms" and config["kind"] == "real" and config["blank"] is True  # the project's, renamed
+    # the old way still refuses, and says what to do instead
+    refused = c.post("/api/datasets/solms/project", json=_project())
+    assert refused.status_code == 400 and "new data center" in refused.json()["detail"]
+
+
+def test_a_bad_project_or_the_examples_folder_leave_nothing(tmp_path):
+    c, version = _app(tmp_path)
+    bad = _project()
+    bad["files"]["site.json"] = {"text": "[1, 2]"}
+    r = c.post("/api/data-versions/new", json={"name": "Bad", "id": "bad", "project": bad})
+    assert r.status_code == 400 and "site.json" in r.json()["detail"]
+    assert "bad" not in {d["id"] for d in c.get("/api/datasets").json()["datasets"]}
+    c.put("/api/data-versions/current", json={"version": "local"})
+    assert c.post("/api/data-versions/new", json={"name": "x"}).status_code == 400
