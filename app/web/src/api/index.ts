@@ -13,4 +13,4 @@ export * from "./prepare";
 export * from "./project";
 export * from "./site";
 export * from "./waermeatlas";
-export { CLIENT_ID, getBlob, type StructureScope } from "./http";
+export { CLIENT_ID, getBlob, isPublic, type StructureScope } from "./http";

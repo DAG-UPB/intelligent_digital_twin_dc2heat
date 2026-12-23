@@ -69,6 +69,11 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({
 
 export const getJson = async <T>(url: string, what: string): Promise<T> =>
   CACHED.test(url) && !NOT_CACHED.test(url) ? JSON.parse(await cachedText(url, what)) : (await send(url, what)).json();
+let publicApp: Promise<boolean> | null = null;
+/** The public demo (the Hugging Face Space, IDT_PUBLIC=1): one server for every visitor, so it stores nothing anyone enters;
+ * the page keeps a visitor's edits in their browser and downloads their project files instead (backend/app.py PUBLIC_REFUSED). */
+export const isPublic = () => (publicApp ??= getJson<{ public?: boolean }>("/health", "App not reached").then((h) => h.public === true, () => false));
+
 export const postJson = async <T>(url: string, body: unknown, what: string): Promise<T> => (await send(url, what, jsonInit("POST", body))).json();
 export const putJson = async <T>(url: string, body: unknown, what: string): Promise<T> => (await send(url, what, jsonInit("PUT", body))).json();
 export const deleteJson = async <T>(url: string, what: string): Promise<T> => (await send(url, what, { method: "DELETE" })).json();

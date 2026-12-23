@@ -145,6 +145,7 @@ save_construct whole; view_construct / save_view_construct / copy_view for a vie
 is a dry run of what a drawing would hold. Names shown: set_variable_names (written at once; tools keep the own names).
 A variable without data is ui_do add_variable; a new column from the data is add_prepared; delete_variable deletes
 either (delivered data never). set_kpi says which are IT, cooling, other facility power and reused heat [writes];
+On the public demo (health says public) nothing is stored: every [writes] tool is refused there.
 import_data_center adds a data center from a folder with measured data (scan_folder first) [writes]. A new case
 without data yet (a site to plan: an address, its consumers): new_data_center {name} [writes] makes its own data
 center (from Blank; with {project} a saved project file of any data center, e.g. one you built on Blank), then

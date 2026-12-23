@@ -103,7 +103,7 @@ def test_pid_image(client: TestClient, dataset_dir: Path, api: str) -> None:
 
 
 def test_refresh_and_health(client: TestClient, data_dir: Path) -> None:
-    assert client.get("/health").json() == {"status": "ok", "datasets": 1}
+    assert client.get("/health").json() == {"status": "ok", "datasets": 1, "public": False}
     write_dataset(data_dir / "sim_y", make_frame(30))
     assert client.post("/api/datasets/refresh").json() == {"status": "ok", "datasets": 2}
     assert [d["id"] for d in client.get("/api/datasets").json()["datasets"]] == ["sim_x", "sim_y"]

@@ -90,6 +90,12 @@ def _origin_host(origin: str) -> str | None:
 
 
 WRITES = ("POST", "PUT", "PATCH", "DELETE")
+# a public app (the Hugging Face Space): one server for every visitor, so it stores nothing anyone enters; the page
+# keeps a visitor's edits in their own browser and downloads their project files (web/src/api/app.ts PUBLIC)
+PUBLIC_REFUSED = (
+    "This is the public demo: it stores nothing on the server, so no one else sees what you enter. Your edits stay in"
+    " this browser; Save project downloads them as a file. To save in the app, run it on your own computer."
+)
 
 
 class SameSiteWrites:
@@ -101,8 +107,8 @@ class SameSiteWrites:
     live event stream that its page closed, so closed tabs stayed listening for good.
     """
 
-    def __init__(self, app, origins: set[str], hub: live_core.Hub) -> None:
-        self.app, self.origins, self.hub = app, origins, hub
+    def __init__(self, app, origins: set[str], hub: live_core.Hub, public: bool = False) -> None:
+        self.app, self.origins, self.hub, self.public = app, origins, hub, public
 
     async def __call__(self, scope, receive, send) -> None:
         if scope["type"] != "http":
@@ -118,6 +124,9 @@ class SameSiteWrites:
         cross_site = origin is not None and "*" not in self.origins and _origin_host(origin) not in self.origins
         if cross_site and method in WRITES:
             return await JSONResponse({"detail": "Cross-site request refused"}, status_code=403)(scope, receive, send)
+        stores = path.startswith("/api/") and not path.startswith("/api/live/") and not live_core.COMPUTE_ONLY.search(path)
+        if self.public and method in WRITES and stores:
+            return await JSONResponse({"detail": PUBLIC_REFUSED}, status_code=403)(scope, receive, send)
         status = 500
 
         async def send_status(message) -> None:
@@ -147,6 +156,7 @@ def create_app(
     version_file: Path | None = None,
     native_picker: bool = False,
     market_dir: Path | None = None,
+    public: bool = False,
 ) -> FastAPI:
     """The app over the datasets in `data_dir`; serves `web_dist` and `docs_html` if they exist.
 
@@ -154,7 +164,8 @@ def create_app(
     the choice; `native_picker` lets the data-folder dialog open the OS's own folder dialog (only the real app: it
     would pop up on the screen in tests). A remembered version that is gone (link missing on this machine) falls
     back to `data_dir`. `market_dir` holds SMARD's electricity market files (core/market.py; none: no market data).
-    Only requests to one of `allowed_hosts` are answered, and writes only from a page on one of them.
+    Only requests to one of `allowed_hosts` are answered, and writes only from a page on one of them. `public` (the
+    Hugging Face Space, env IDT_PUBLIC=1): nothing a visitor enters is stored on the server (PUBLIC_REFUSED).
     """
     version = dv.read_choice(version_file) or dv.default_version(versions_dir)
     try:
@@ -187,7 +198,7 @@ def create_app(
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(allowed_hosts))
     origins = {h.strip("[]").lower() for h in allowed_hosts}
 
-    app.add_middleware(SameSiteWrites, origins=origins, hub=app.state.live)
+    app.add_middleware(SameSiteWrites, origins=origins, hub=app.state.live, public=public)
 
     @app.exception_handler(Exception)
     async def server_error(request: Request, exc: Exception) -> JSONResponse:
@@ -223,7 +234,7 @@ def create_app(
     def health() -> dict:
         """The app is up; how many datasets it found (and which it could not read, if any)."""
         unreadable = {"unreadable": registry.unreadable} if registry.unreadable else {}
-        return {"status": "ok", "datasets": len(registry.datasets), **unreadable}
+        return {"status": "ok", "datasets": len(registry.datasets), "public": public, **unreadable}
 
     # static sites last: a mount at "/" would shadow every route after it
     if docs_html and docs_html.exists():

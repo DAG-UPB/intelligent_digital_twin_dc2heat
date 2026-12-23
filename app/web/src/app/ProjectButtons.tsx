@@ -1,9 +1,10 @@
 /** Save the project state into the data folder (a new file per save, a history), or open a saved one (replaces the
  * current project, which is backed up); a project of another data center opens as a new data center (NewDataCenterDialog). */
 import { useRef, useState } from "react";
-import { openProject, saveProject } from "../api";
+import { isPublic, openProject, saveProject } from "../api";
 import { DATASET } from "../dataset";
 import { errorMessage } from "../lib/errors";
+import { keepDraft } from "../pages/district/siteDraft";
 import { NewDataCenterDialog } from "./NewDataCenterDialog";
 
 export default function ProjectButtons() {
@@ -18,7 +19,7 @@ export default function ProjectButtons() {
     setError(null);
     try {
       const r = await saveProject(DATASET);
-      setSaved(`Saved in your data folder: ${r.path}`);
+      setSaved(r.downloaded ? `Downloaded: ${r.path} (Open project loads it again)` : `Saved in your data folder: ${r.path}`);
       setTimeout(() => setSaved(null), 6000);
     } catch (e) {
       setError(errorMessage(e));
@@ -31,6 +32,14 @@ export default function ProjectButtons() {
     setError(null);
     try {
       const project = JSON.parse(await file.text());
+      if (await isPublic()) {
+        // the public demo stores nothing on its server: the file's site goes into this browser, as unsaved edits of the map
+        const site = project?.files?.["site.json"]?.text;
+        if (typeof site !== "string") throw new Error(`${file.name} has no site to open`);
+        keepDraft(DATASET, JSON.parse(site));
+        window.location.hash = "#/twin/map";
+        return window.location.reload();
+      }
       if (project?.dataset && project.dataset !== DATASET) return setAsNew({ file: file.name, doc: project }); // another data center's
       if (!confirm(`Open "${file.name}"? It replaces the current site, graphs, equations and models (they are kept in a backup).`)) return;
       setBusy(true);

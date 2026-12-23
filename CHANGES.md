@@ -3,6 +3,19 @@
 Newest first, one entry per change: the date, who (person · agent), the area, what changed and why, the files, the
 checks run (and what could not be checked), what stays open. Keep it short; the details are in the code and the docs.
 
+## 2026-12-23 · owner · Claude · The public demo (Space) stores nothing a visitor enters
+
+- Why: the Space is one server for all visitors; a saved site, the other-data-center list or a saved project was
+  stored there and seen by everyone (until the next restart).
+- `IDT_PUBLIC=1` (set by `space.yml` in the Space's Dockerfile; `scripts/examples_app.py`): every storing write is
+  refused with 403 (`backend/app.py` `PUBLIC_REFUSED`; reading, computing, Connect AI stay); `/health` says `public`.
+- Page (`api/http.ts` `isPublic`): *Save project* downloads the file (`api/project.ts`), the other data centers live
+  in the browser (`map-examples`, `api/waermeatlas.ts`), *Open project* puts the file's site into the browser as the
+  map's unsaved edits (`app/ProjectButtons.tsx`). The own app (7600) works as before.
+- Checks: ruff, fast pytest (901, new `test_the_public_demo_stores_nothing_a_visitor_enters`), typecheck, lint,
+  vitest (746), build; by hand on a local public app (7613): writes 403, Save project downloads, Open project fills
+  the map, Save site explains.
+
 ## 2026-12-23 · owner · Claude · New data center without data (page and MCP), a project opens as a new data center
 
 - Why: a case built by an assistant on Blank (a site at an address with its consumers) could only be saved as a project

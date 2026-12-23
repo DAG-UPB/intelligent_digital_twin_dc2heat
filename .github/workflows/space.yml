@@ -23,6 +23,8 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/space"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/space"
+          # one server for every visitor: it stores nothing anyone enters (backend/app.py PUBLIC_REFUSED)
+          printf '\nENV IDT_PUBLIC=1\n' >> "$RUNNER_TEMP/space/Dockerfile"
           { printf -- '---\ntitle: Intelligent Digital Twin\nemoji: 🔥\ncolorFrom: red\ncolorTo: yellow\nsdk: docker\napp_port: 7612\nlicense: gpl-3.0\n---\n\n'
             cat README.md; } > "$RUNNER_TEMP/space/README.md"
       - name: Upload (replaces every file of the Space; its history keeps the earlier versions)

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from synthetic import DATASET
 
 from backend.app import SafeJSONResponse, create_app
 
@@ -172,3 +173,23 @@ def test_a_500_is_logged_with_its_traceback_and_the_long_calls_with_their_time(
     assert r.status_code == 500 and "log" in r.json()["detail"]
     logged = [r for r in caplog.records if r.levelno == logging.ERROR and r.exc_info]
     assert logged and "POST" in logged[-1].getMessage() and "a bug" in str(logged[-1].exc_info[1])
+
+
+def test_the_public_demo_stores_nothing_a_visitor_enters(data_dir: Path) -> None:
+    """IDT_PUBLIC (the Hugging Face Space): every write that would store something is refused, reading and computing
+    stay; the page learns it from /health and keeps the visitor's edits in their browser."""
+    client = TestClient(create_app(data_dir, public=True))
+    assert client.get("/health").json()["public"] is True
+    ds = DATASET
+    site = client.get(f"/api/datasets/{ds}/site").json()
+    for method, url, body in [
+        ("PUT", f"/api/datasets/{ds}/site", site),
+        ("PUT", "/api/district/examples", {"examples": []}),
+        ("POST", f"/api/datasets/{ds}/project/save", {}),
+        ("POST", "/api/data-versions/new", {"name": "x"}),
+    ]:
+        r = client.request(method, url, json=body)
+        assert r.status_code == 403 and "stores nothing" in r.json()["detail"], (url, r.text)
+    assert client.get(f"/api/datasets/{ds}/project").status_code == 200  # Save project downloads this
+    assert client.post(f"/api/datasets/{ds}/equations/check", json={"equation": "x = 1"}).status_code != 403  # computing
+    assert TestClient(create_app(data_dir)).get("/health").json()["public"] is False  # the own app stores as before

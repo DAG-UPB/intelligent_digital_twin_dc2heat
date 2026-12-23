@@ -25,5 +25,7 @@ from backend.config import DATA_DIR, DOCS_HTML, MARKET_DIR, WEB_DIST  # noqa: E4
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 7612
     version_file = Path(tempfile.gettempdir()) / f"idt_examples_{port}_version"
-    app = create_app(DATA_DIR, WEB_DIST, DOCS_HTML, versions_dir=None, version_file=version_file, market_dir=MARKET_DIR)
+    public = os.environ.get("IDT_PUBLIC") == "1"  # the Hugging Face Space (space.yml): stores nothing a visitor enters
+    paths = {"versions_dir": None, "version_file": version_file, "market_dir": MARKET_DIR}
+    app = create_app(DATA_DIR, WEB_DIST, DOCS_HTML, **paths, public=public)
     uvicorn.run(app, host=os.environ.get("IDT_HOST", "127.0.0.1"), port=port)
